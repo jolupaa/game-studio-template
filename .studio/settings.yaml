@@ -1,0 +1,21 @@
+{
+  "max_workers": 3,
+  "max_retries": 2,
+  "retry_backoff_seconds": 10,
+  "task_timeout_minutes": 45,
+  "state_dir": ".studio/state",
+  "project_dir": "studio-project",
+  "git": {"worker_commits": true, "auto_push": false},
+  "review": {"require_director_review": true, "require_qa_for_release": true},
+  "integrations": {"orca": true, "github": false},
+  "approval": {
+    "allow_additional_cost": false,
+    "require_subscription_auth": true,
+    "require_external_action_approval": true,
+    "require_destructive_action_approval": true,
+    "antigravity_subscription_attested": false
+  },
+  "memory": {"enabled": true, "scope": "studio"},
+  "production": {"engine": null, "target_platforms": [], "asset_policy": "original_or_licensed"},
+  "autonomy": "supervised"
+}

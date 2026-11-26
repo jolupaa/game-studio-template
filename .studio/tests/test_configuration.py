@@ -1,0 +1,265 @@
+"""Isolated tests for studio configuration and read-only launch checks."""
+
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+STUDIO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(STUDIO / "scripts"))
+import configuration as config
+
+
+class ConfigurationTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.studio = self.root / ".studio"
+        (self.studio / "local").mkdir(parents=True)
+        (self.studio / "agents").mkdir()
+        for filename in ("team.yaml", "settings.yaml"):
+            shutil.copyfile(STUDIO / filename, self.studio / filename)
+        for role in ("director", "designer", "developer", "artist", "qa"):
+            (self.studio / "agents" / f"{role}.md").write_text(role, encoding="utf-8")
+
+    def override(self, filename, value):
+        (self.studio / "local" / filename).write_text(json.dumps(value), encoding="utf-8")
+
+    def test_loads_exact_roles_and_effective_targets(self):
+        team, settings = config.load_config(self.root)
+        expected = {
+            "director": ("Game Director & Executive Producer", "gpt-6.2-astra", "high"),
+            "designer": ("Game Designer", "gpt-6.2-astra", "medium"),
+            "developer": ("Technical Director & Gameplay Developer", "gpt-6.2-sol", "medium"),
+            "artist": ("Art & Content Director", "gpt-6.2-sol", "medium"),
+            "qa": ("QA Engineer & Playtester", "gpt-6.2-sol", "medium"),
+        }
+        self.assertEqual(set(team), set(expected))
+        for role, record in team.items():
+            self.assertEqual((record["name"], record["model"], record["effort"]), expected[role])
+            self.assertEqual(record["provider"], "codex")
+            self.assertEqual(record["instructions"], f".studio/agents/{role}.md")
+            self.assertIn("permissions", record)
+            self.assertIn("tools", record)
+        self.assertEqual(team["director"]["max_instances"], 1)
+        self.assertGreater(team["developer"]["max_instances"], 1)
+        self.assertEqual(settings["max_workers"], 3)
+        self.assertEqual(settings["state_dir"], ".studio/state")
+        self.assertEqual(settings["project_dir"], "studio-project")
+
+    def test_local_overrides_merge_objects_and_replace_lists(self):
+        self.override("team.yaml", {"developer": {"effort": "high", "tools": ["git"]}})
+        self.override("settings.yaml", {"max_workers": 2, "memory": {"enabled": False}})
+        team, settings = config.load_config(self.root)
+        self.assertEqual(team["developer"]["tools"], ["git"])
+        self.assertEqual(team["developer"]["effort"], "high")
+        self.assertEqual(team["designer"]["effort"], "medium")
+        self.assertEqual(settings["max_workers"], 2)
+        self.assertFalse(settings["memory"]["enabled"])
+        self.assertEqual(settings["memory"]["scope"], "studio")
+
+    def test_rejects_invalid_settings(self):
+        for invalid in (
+            {"max_workers": 4},
+            {"max_retries": True},
+            {"task_timeout_minutes": 0},
+            {"state_dir": "../outside"},
+            {"project_dir": "/outside"},
+            {"approval": {"allow_additional_cost": True}},
+            {"git": {"auto_push": True}},
+            {"review": {"unknown": False}},
+            {"production": {"engine": 1}},
+            {"production": {"target_platforms": ["web", "web"]}},
+        ):
+            with self.subTest(invalid=invalid):
+                self.override("settings.yaml", invalid)
+                with self.assertRaises(config.ConfigError):
+                    config.load_config(self.root)
+
+    def test_rejects_invalid_roles_and_targets(self):
+        for invalid in (
+            {"extra": {}},
+            {"director": {"name": "Another director"}},
+            {"director": {"max_instances": 2}},
+            {"developer": {"instructions": ".studio/agents/director.md"}},
+            {"artist": {"model": "Gemini 4 Carbon"}},
+            {"artist": {"effort": "extreme"}},
+            {"qa": {"permissions": {"publish": True}}},
+            {"qa": {"tools": "git"}},
+        ):
+            with self.subTest(invalid=invalid):
+                self.override("team.yaml", invalid)
+                with self.assertRaises(config.ConfigError):
+                    config.load_config(self.root)
+
+    def test_rejects_duplicate_keys_and_non_json_yaml(self):
+        path = self.studio / "local/settings.yaml"
+        for invalid in (
+            '{"max_retries":1,"max_retries":2}',
+            '{"max_retries": NaN}',
+            '{"max_retries": 2,}',
+            "max_retries: 1",
+        ):
+            with self.subTest(invalid=invalid):
+                path.write_text(invalid, encoding="utf-8")
+                with self.assertRaisesRegex(config.ConfigError, "local/settings.yaml"):
+                    config.load_config(self.root)
+
+    def test_rejects_broken_instructions_and_state_symlink(self):
+        (self.studio / "state").symlink_to(self.root / "missing", target_is_directory=True)
+        with self.assertRaisesRegex(config.ConfigError, "state"):
+            config.load_config(self.root)
+        (self.studio / "state").unlink()
+        (self.studio / "agents/qa.md").unlink()
+        with self.assertRaisesRegex(config.ConfigError, "agents/qa.md"):
+            config.load_config(self.root)
+
+    def test_overrides_production_preferences(self):
+        self.override("settings.yaml", {"production": {"engine": "Godot", "target_platforms": ["web"]}})
+        _, settings = config.load_config(self.root)
+        self.assertEqual(settings["production"]["engine"], "Godot")
+        self.assertEqual(settings["production"]["target_platforms"], ["web"])
+
+    def test_antigravity_can_be_selected_with_no_effort(self):
+        self.override("team.yaml", {"artist": {
+            "provider": "antigravity", "model": "gemini-4-hydrogen-medium", "effort": None,
+        }})
+        team, _ = config.load_config(self.root)
+        self.assertEqual(team["artist"]["model"], "gemini-4-hydrogen-medium")
+        self.assertIsNone(team["artist"]["effort"])
+
+    def test_tracked_settings_cannot_attest_a_local_subscription(self):
+        path = self.studio / "settings.yaml"
+        settings = json.loads(path.read_text(encoding="utf-8"))
+        settings["approval"]["antigravity_subscription_attested"] = True
+        path.write_text(json.dumps(settings), encoding="utf-8")
+        with self.assertRaisesRegex(config.ConfigError, "local/settings.yaml"):
+            config.load_config(self.root)
+
+
+class DoctorTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        home = self.root / "codex-home"
+        home.mkdir()
+        (home / "models_cache.json").write_text(json.dumps({
+            "identity": {"email": "private@example.test"},
+            "models": [{
+                "slug": "gpt-6.2-sol",
+                "description": "private-token",
+                "visibility": "list",
+                "supported_reasoning_levels": [{"effort": "medium"}],
+            }],
+        }), encoding="utf-8")
+        environment = patch.dict(os.environ, {"CODEX_HOME": str(home)}, clear=True)
+        environment.start()
+        self.addCleanup(environment.stop)
+        which = patch.object(config.shutil, "which", side_effect=self.which)
+        which.start()
+        self.addCleanup(which.stop)
+        probe = patch.object(config, "_run", side_effect=self.probe)
+        probe.start()
+        self.addCleanup(probe.stop)
+        live = patch.object(config, "_codex_app_models", return_value={})
+        self.live = live.start()
+        self.addCleanup(live.stop)
+
+    @staticmethod
+    def which(tool):
+        return f"/tools/{tool}" if tool in {"orca", "orca-ide", "codex", "claude", "gh", "git"} else None
+
+    @staticmethod
+    def probe(command, root):
+        if command[0] is None:
+            return None
+        responses = {
+            ("--version",): (0, "1.4.277"),
+            ("status", "--json"): (0, '{"ok":true,"result":{"app":{"running":true},"caller":"private-token"}}'),
+            ("agent", "installed", "--json"): (
+                0, '{"ok":true,"result":{"agents":[{"id":"codex"},{"id":"claude","name":"private-token"}]}}',
+            ),
+            ("login", "status"): (0, "Logged in using ChatGPT"),
+            ("auth", "status", "--json"): (
+                0, '{"loggedIn":true,"authMethod":"claude.ai","email":"private@example.test"}',
+            ),
+            ("auth", "status", "--no-refresh"): (0, "private-token"),
+        }
+        code, output = responses[tuple(command[1:])]
+        return subprocess.CompletedProcess(command, code, output, "")
+
+    def test_doctor_returns_only_safe_diagnostic_fields(self):
+        report = config.doctor(self.root)
+        self.assertTrue(report["orca"]["reachable"])
+        self.assertEqual(report["orca"]["version"], "1.4.277")
+        self.assertEqual(report["orca"]["agents"], ["claude", "codex"])
+        self.assertEqual(report["codex"]["auth"], "chatgpt")
+        self.assertEqual(report["codex"]["catalog_source"], "cache")
+        self.assertEqual(report["codex"]["models"], {"gpt-6.2-sol": ["medium"]})
+        self.assertFalse(report["antigravity"]["installed"])
+        self.assertEqual(report["claude"]["auth"], "subscription")
+        self.assertEqual(report["gh"]["auth"], "authenticated")
+        self.assertNotIn("private", json.dumps(report))
+        self.assertNotIn(str(self.root), json.dumps(report))
+
+    def test_doctor_prefers_live_catalog(self):
+        self.live.return_value = {"gpt-6.2-astra": ["high"]}
+        report = config.doctor(self.root)
+        self.assertEqual(report["codex"]["catalog_source"], "app-server")
+        self.assertEqual(report["codex"]["models"], {"gpt-6.2-astra": ["high"]})
+
+    def test_launch_checks_subscription_and_exact_model_effort(self):
+        result = config.validate_launch(self.root, "codex", "gpt-6.2-sol", "medium")
+        self.assertEqual(result["auth"], "chatgpt")
+        with self.assertRaisesRegex(config.ConfigError, "catálogo"):
+            config.validate_launch(self.root, "codex", "gpt-6.2-sol", "ultra")
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "private-token"}):
+            with self.assertRaisesRegex(config.ConfigError, "suscripción") as failure:
+                config.validate_launch(self.root, "codex", "gpt-6.2-sol", "medium")
+            self.assertNotIn("private-token", str(failure.exception))
+        with self.assertRaises(config.ConfigError):
+            config.validate_launch(self.root, "antigravity", "carbon", "medium")
+
+    def test_antigravity_requires_local_attestation_and_a_catalog_id(self):
+        studio = self.root / ".studio"
+        (studio / "local").mkdir(parents=True)
+        shutil.copyfile(STUDIO / "settings.yaml", studio / "settings.yaml")
+        local = studio / "local/settings.yaml"
+
+        def probe(command, root):
+            if command[1:] == ["models"]:
+                return subprocess.CompletedProcess(command, 0, "gemini-4-hydrogen-medium\tGemini 4 Hydrogen (Medium)\n", "")
+            if command[1:] == ["--help"]:
+                return subprocess.CompletedProcess(command, 0, "  --effort  Reasoning effort (low|medium)\n", "")
+            if command[1:] == ["agent", "installed", "--json"]:
+                return subprocess.CompletedProcess(command, 0, '{"ok":true,"result":{"agents":[{"id":"antigravity"}]}}', "")
+            return self.probe(command, root)
+
+        with (
+            patch.object(config.shutil, "which", side_effect=lambda tool: f"/tools/{tool}"),
+            patch.object(config, "_run", side_effect=probe),
+        ):
+            with self.assertRaisesRegex(config.ConfigError, "atestación"):
+                config.validate_launch(self.root, "antigravity", "gemini-4-hydrogen-medium", None)
+            local.write_text('{"approval":{"antigravity_subscription_attested":true}}', encoding="utf-8")
+            with self.assertRaisesRegex(config.ConfigError, "catálogo"):
+                config.validate_launch(self.root, "antigravity", "gemini-4-carbon", None)
+            result = config.validate_launch(self.root, "antigravity", "gemini-4-hydrogen-medium", None)
+            self.assertEqual(result["catalog_source"], "agy models")
+            self.assertEqual(result["auth"], "locally_attested")
+            self.assertIsNone(result["effort"])
+            result = config.validate_launch(self.root, "antigravity", "gemini-4-hydrogen-medium", "medium")
+            self.assertEqual(result["effort"], "medium")
+            with self.assertRaisesRegex(config.ConfigError, "no anuncia el esfuerzo"):
+                config.validate_launch(self.root, "antigravity", "gemini-4-hydrogen-medium", "max")
+
+
+if __name__ == "__main__":
+    unittest.main()
