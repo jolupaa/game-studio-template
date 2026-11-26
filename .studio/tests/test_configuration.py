@@ -89,7 +89,7 @@ class ConfigurationTests(unittest.TestCase):
             {"director": {"name": "Another director"}},
             {"director": {"max_instances": 2}},
             {"developer": {"instructions": ".studio/agents/director.md"}},
-            {"artist": {"model": "Gemini 4 Carbon"}},
+            {"artist": {"model": "Claude Sonnet"}},
             {"artist": {"effort": "extreme"}},
             {"qa": {"permissions": {"publish": True}}},
             {"qa": {"tools": "git"}},
@@ -141,7 +141,7 @@ class ConfigurationTests(unittest.TestCase):
                 self.assertEqual(team[role]["preferred"]["provider"], "codex")
                 self.assertEqual((team[role]["model"], team[role]["effort"]), (model, effort))
                 self.assertIsNone(team[role]["fallback"])
-        self.assertNotIn("antigravity", json.dumps(team))
+        self.assertEqual(config.PROVIDERS, {"claude", "codex"})
 
     def test_claude_can_be_selected_with_no_effort(self):
         self.override("team.yaml", {"artist": {"provider": "claude", "model": "opus", "effort": None}})
@@ -149,18 +149,49 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(team["artist"]["model"], "opus")
         self.assertIsNone(team["artist"]["effort"])
 
-    def test_rejects_invalid_claude_targets_and_the_former_google_provider(self):
+    def test_rejects_invalid_claude_targets_and_unknown_providers(self):
         for invalid in (
             {"artist": {"provider": "claude", "model": "Claude Opus", "effort": "medium"}},
             {"artist": {"provider": "claude", "model": "sonnet", "effort": "extreme"}},
-            {"artist": {"provider": "antigravity", "model": "gemini-4-hydrogen-medium", "effort": None}},
-            {"artist": {"preferred": {"provider": "antigravity", "label": "Gemini 4 Carbon"}}},
+            {"artist": {"provider": "retired-provider", "model": "sonnet", "effort": None}},
+            {"artist": {"preferred": {"provider": "retired-provider", "label": "Claude Sonnet"}}},
             {"qa": {"provider": "codex", "model": "gpt-6.2-sol", "effort": None}},
         ):
             with self.subTest(invalid=invalid):
                 self.override("team.yaml", invalid)
                 with self.assertRaises(config.ConfigError):
                     config.load_config(self.root)
+
+
+class ClaudeCatalogTests(unittest.TestCase):
+    def test_initialize_reads_only_matching_catalog_and_public_model_fields(self):
+        def respond(command, root, input_text):
+            request = json.loads(input_text)
+            self.assertEqual(request["type"], "control_request")
+            self.assertEqual(request["request"], {"subtype": "initialize"})
+            reply = {"type": "control_response", "response": {
+                "request_id": request["request_id"], "subtype": "success", "response": {"models": [
+                    {"value": "opus", "resolvedModel": "claude-opus-5-5",
+                     "supportedEffortLevels": ["medium", "unexpected"], "description": "private"},
+                    {"value": "sonnet"}, {"value": "invalid label"}, None,
+                ]}}}
+            unrelated = {"type": "control_response", "response": {
+                "request_id": "other", "subtype": "success", "response": {"models": []}}}
+            output = "\n".join(("diagnostic", json.dumps(unrelated), json.dumps(reply)))
+            return subprocess.CompletedProcess(command, 0, output, "")
+
+        with patch.object(config, "_run", side_effect=respond):
+            self.assertEqual(config._claude_models("claude", Path(".")), {
+                "opus": ["medium"], "claude-opus-5-5": ["medium"], "sonnet": [],
+            })
+
+    def test_unavailable_or_unsuccessful_initialize_returns_empty_catalog(self):
+        error = {"type": "control_response", "response": {
+            "subtype": "error", "request_id": "studio-catalog", "response": {"models": [{"value": "opus"}]}}}
+        for result in (None, subprocess.CompletedProcess([], 1, "", ""),
+                       subprocess.CompletedProcess([], 0, json.dumps(error), "")):
+            with self.subTest(result=result), patch.object(config, "_run", return_value=result):
+                self.assertEqual(config._claude_models("claude", Path(".")), {})
 
 
 class DoctorTests(unittest.TestCase):
@@ -192,7 +223,7 @@ class DoctorTests(unittest.TestCase):
         self.live = live.start()
         self.addCleanup(live.stop)
         claude_models = patch.object(
-            config, "_claude_models", return_value={"opus": ["medium"], "sonnet": ["medium"]}, create=True,
+            config, "_claude_models", return_value={"opus": ["medium"], "sonnet": ["medium"]},
         )
         self.claude_models = claude_models.start()
         self.addCleanup(claude_models.stop)
@@ -228,7 +259,7 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(report["codex"]["auth"], "chatgpt")
         self.assertEqual(report["codex"]["catalog_source"], "cache")
         self.assertEqual(report["codex"]["models"], {"gpt-6.2-sol": ["medium"]})
-        self.assertNotIn("antigravity", report)
+        self.assertEqual(set(report), {"orca", "codex", "claude", "gh", "tools"})
         self.assertEqual(report["claude"]["auth"], "subscription")
         self.assertEqual(report["claude"]["models"], {"opus": ["medium"], "sonnet": ["medium"]})
         self.assertEqual(report["gh"]["auth"], "authenticated")
@@ -251,7 +282,7 @@ class DoctorTests(unittest.TestCase):
                 config.validate_launch(self.root, "codex", "gpt-6.2-sol", "medium")
             self.assertNotIn("private-token", str(failure.exception))
         with self.assertRaises(config.ConfigError):
-            config.validate_launch(self.root, "antigravity", "gemini-4-hydrogen-medium", None)
+            config.validate_launch(self.root, "retired-provider", "sonnet", None)
 
     def claude_status(self, status):
         def probe(command, root):

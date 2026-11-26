@@ -12,8 +12,7 @@
     "allow_additional_cost": false,
     "require_subscription_auth": true,
     "require_external_action_approval": true,
-    "require_destructive_action_approval": true,
-    "antigravity_subscription_attested": false
+    "require_destructive_action_approval": true
   },
   "memory": {"enabled": true, "scope": "studio"},
   "production": {"engine": null, "target_platforms": [], "asset_policy": "original_or_licensed"},

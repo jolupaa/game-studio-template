@@ -1,8 +1,24 @@
-# Studio 1.0.0 verification
+# Studio verification
+
+## Studio 2.0.0 · Native Claude Code
+
+On 26 November 2026, the studio's online validation resolved all five configured roles against Orca 1.4.277 and the signed-in provider catalogs. Claude Code 2.1.332 reported a first-party subscription and returned both aliases in its native `initialize` response. Each advertised `medium` effort.
+
+| Role | Orca provider and selector | Model observed |
+|---|---|---|
+| Game Director & Executive Producer | `codex/gpt-6.2-astra` | GPT-6.2 Astra |
+| Game Designer | `claude/opus` | `claude-opus-5-5` |
+| Technical Director & Gameplay Developer | `claude/sonnet` | `claude-sonnet-5-5` |
+| Art & Content Director | `claude/sonnet` | `claude-sonnet-5-5` |
+| QA Engineer & Playtester | `codex/gpt-6.2-sol` | GPT-6.2 Sol |
+
+Two native Orca workers completed release tasks in separate worktrees. Opus delivered the provider regression tests and Sonnet updated the English user guides. The director reviewed and integrated both commits and released both workers. Run `python .studio/scripts/studio.py doctor` to see the aliases, model IDs, and efforts available on your installation. Run `python .studio/scripts/studio.py validate --online` to check the configured roles. [Model customization](CUSTOMIZATION.md)
+
+## Studio 1.0.0 · Original acceptance run
 
 Release checks were performed on CachyOS Linux x86-64 on 26 November 2026. The template contained only its initial Git commit at the start of the build. All acceptance projects, worker checkouts, runtime identifiers, and fixture outputs stayed outside the distribution.
 
-## What ran
+### What ran
 
 | Check | Observed result |
 |---|---|
@@ -16,7 +32,7 @@ Release checks were performed on CachyOS Linux x86-64 on 26 November 2026. The t
 
 The live run exposed a compatibility issue in the verifier. Orca can omit the dispatch ID from a settled task record. The verifier now joins native worker records by task ID. The same correction applies to retry selection. Reverification used the original successful dispatches. The exact test and repeatable commands are in the [acceptance procedure](../.studio/tests/LIVE.md) and [orchestration guide](ORCHESTRATION.md).
 
-## Effective team
+### Team used in the 1.0.0 run
 
 | Role | Provider, model and effort | Live evidence |
 |---|---|---|
@@ -28,14 +44,12 @@ The live run exposed a compatibility issue in the verifier. Orca can omit the di
 
 Codex was signed in through ChatGPT. Its live app-server catalog returned `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.1-terra`, `gpt-6.1-sol`, `gpt-6-astra`, `gpt-6-sol`, `gpt-6-luna`, `gpt-5.6-sol`, `gpt-5.6-terra`, and `gpt-5.6-luna`. The two selected models advertised low, medium, high, xhigh, max, and ultra.
 
-Orca detected Antigravity after the initial inventory. On this host, `agy models` returned Gemini 4 Hydrogen at low, medium, high, and xhigh, Gemini 3.8 Flash at low, medium, and high, `claude-opus-4-6-thinking`, `claude-sonnet-4-6`, and `gpt-oss-120b-medium`. The preferred Claude Opus 5.5, Claude Sonnet 5.5, and Gemini 4 Carbon were absent from this account's returned list. Google plan coverage was unverified. Codex supplied the three fallback roles for the live run. A local override can select an advertised Antigravity ID when the owner confirms subscription coverage. [Model customization](CUSTOMIZATION.md) · [Antigravity catalog documentation](https://antigravity.google/docs/models)
-
-## Host and tool coverage
+### Host and tool coverage
 
 | Component | Version or observation |
 |---|---|
 | Orca CLI and desktop runtime | 1.4.277, connected locally |
-| Codex / Antigravity / Claude Code | 0.172.0 / 1.5.18 / 2.1.330. Claude Code reported a first-party signed-in session. |
+| Codex | 0.172.0, signed in with ChatGPT. |
 | Git / Git LFS / GitHub CLI | 2.56.1 / 3.8.1 / 2.105.0. GitHub CLI was authenticated. The repository had no configured remote. |
 | Shell and language runtime | Bash 5.3.20, Python 3.14.10. The suite also ran on Python 3.11. |
 | Unity / Unreal Engine | Unity Hub editor 6000.5.3f1. Unreal Engine 5.9.0 preview 2 was present outside PATH and detected with an explicit engine root. |
@@ -43,7 +57,7 @@ Orca detected Antigravity after the initial inventory. On this host, `agy models
 | Asset and build utilities | FFmpeg/FFprobe n9.1, ImageMagick 7.1.2-36, CMake/CTest 4.5.1. The local diffusion CLI was unavailable. |
 | GUI automation | The local Orca Linux provider advertised accessibility snapshots, screenshots, clicks, and text entry. The acceptance run used CLI operations. |
 
-## Remaining boundaries
+### Coverage of the original run
 
 - The acceptance fixture validates orchestration and independent review. Engine builds, commercial platform signing, interactive playtests, and subjective game quality require an actual game project.
 - Windows and macOS execution remain unverified. Engine command plans require the matching editor, SDK, and project settings. The live run used the local Linux host and Codex.

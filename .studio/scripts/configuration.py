@@ -22,9 +22,9 @@ ROLE_NAMES = {
     "artist": "Art & Content Director",
     "qa": "QA Engineer & Playtester",
 }
-PROVIDERS = {"codex", "antigravity"}
+PROVIDERS = {"codex", "claude"}
 EFFORTS = ("low", "medium", "high", "xhigh", "max", "ultra")
-AGY_EFFORTS = ("low", "medium", "high", "xhigh", "max")
+CLAUDE_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 TOOLS = {"orca", "git", "shell", "read", "edit", "test", "browser", "imagegen"}
 PERMISSIONS = {"workspace_write", "local_commit", "orchestrate", "publish", "additional_cost"}
 TARGET_KEYS = {"provider", "model", "effort"}
@@ -34,7 +34,6 @@ ROLE_KEYS = TARGET_KEYS | {
 }
 MODEL_ID = re.compile(r"[a-z0-9][a-z0-9._-]{0,79}")
 CODEX_MODEL_ID = re.compile(r"(?:gpt-[a-z0-9]|o[0-9])[a-z0-9._-]{0,78}")
-ORCA_AGENT_ID = re.compile(r"[a-z][a-z0-9-]{0,31}")
 ORCA_VERSION = re.compile(r"(?:orca\s+)?(\d+\.\d+\.\d+)(?:[-+][a-z0-9.-]+)?", re.I)
 PROBE_TIMEOUT = 5
 
@@ -136,7 +135,7 @@ def _target(provider, model, effort, location):
     if not isinstance(model, str) or not identifier.fullmatch(model):
         raise ConfigError(f"{location}.model: se requiere un ID de modelo válido")
     if provider == "codex" or effort is not None:
-        _choice(effort, EFFORTS if provider == "codex" else AGY_EFFORTS, f"{location}.effort")
+        _choice(effort, EFFORTS if provider == "codex" else CLAUDE_EFFORTS, f"{location}.effort")
 
 
 def _validate_team(root, team):
@@ -188,7 +187,6 @@ def _validate_settings(root, settings):
             "require_subscription_auth": True,
             "require_external_action_approval": True,
             "require_destructive_action_approval": True,
-            "antigravity_subscription_attested": None,
         },
     }
     integers = {
@@ -235,8 +233,6 @@ def _load_section(root, section, validate):
     base = _read_document(root, f".studio/{section}.yaml")
     validate(root, base)
     relative = f".studio/local/{section}.yaml"
-    if section == "settings" and base["approval"]["antigravity_subscription_attested"]:
-        raise ConfigError(f"{relative}: la atestación de suscripción solo se admite en este archivo local")
     override = _read_document(root, relative, optional=True)
     if override is None:
         return base
@@ -258,12 +254,13 @@ def _probe_env():
     return {**os.environ, "CI": "1", "GIT_TERMINAL_PROMPT": "0", "GH_PROMPT_DISABLED": "1"}
 
 
-def _run(command, root):
+def _run(command, root, input_text=None):
     if command[0] is None:
         return None
     try:
         return subprocess.run(
-            command, cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            command, cwd=root, stdin=subprocess.DEVNULL if input_text is None else None,
+            input=input_text, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, encoding="utf-8", errors="replace",
             timeout=PROBE_TIMEOUT, env=_probe_env(), check=False,
         )
@@ -316,7 +313,7 @@ def _orca(root):
         "installed": binary is not None,
         "version": match.group(1) if match else None,
         "reachable": status.get("ok") is True and _object(result.get("runtime")).get("reachable") is True,
-        "agents": sorted({item for item in identifiers if isinstance(item, str) and ORCA_AGENT_ID.fullmatch(item)}),
+        "agents": sorted({item for item in identifiers if isinstance(item, str) and item in PROVIDERS}),
     }
 
 
@@ -458,44 +455,47 @@ def _codex_catalog(binary, root, auth):
     return ("cache", cached) if cached else ("unavailable", {})
 
 
-def _agy_models(binary, root):
-    result = _run([binary, "models"], root)
+def _claude_models(binary, root):
+    """Read only model selectors and supported efforts from a no-prompt SDK handshake."""
+    request = {"type": "control_request", "request_id": "studio-catalog", "request": {"subtype": "initialize"}}
+    result = _run(
+        [binary, "-p", "--input-format", "stream-json", "--output-format", "stream-json",
+         "--verbose", "--no-session-persistence", "--no-chrome", "--disable-slash-commands",
+         "--strict-mcp-config", "--settings", '{"disableAllHooks":true}', "--tools", ""],
+        root, input_text=json.dumps(request) + "\n",
+    )
     if result is None or result.returncode:
-        return []
-    # agy currently prints a tab-separated ID and label per line.
-    data = _json(result.stdout)
-    values = data.get("models") if isinstance(data, dict) else data
-    identifiers = [entry.get("id") if isinstance(entry, dict) else entry for entry in _array(values)]
-    if data is None:
-        identifiers = [line.split("\t", 1)[0] for line in result.stdout.splitlines() if "\t" in line]
-    return sorted({item for item in identifiers if isinstance(item, str) and MODEL_ID.fullmatch(item)})
-
-
-def _agy_launch_catalog(root, model, effort):
-    binary = shutil.which("agy")
-    if binary is None:
-        raise ConfigError("launch: no se encontró agy")
-    settings = _load_section(root.resolve(), "settings", _validate_settings)
-    if not settings["approval"]["antigravity_subscription_attested"]:
-        raise ConfigError("launch: se requiere atestación de suscripción en .studio/local/settings.yaml")
-    if model not in _agy_models(binary, root):
-        raise ConfigError("launch: el modelo no se pudo verificar en el catálogo de agy models")
-    if effort is not None:
-        help_result = _run([binary, "--help"], root)
-        help_text = help_result.stdout + "\n" + help_result.stderr if help_result else ""
-        match = re.search(r"^\s+--effort\s+[^\n]*?\(([a-z]+(?:\|[a-z]+)+)\)", help_text, re.M)
-        if help_result is None or help_result.returncode or not match or effort not in match.group(1).split("|"):
-            raise ConfigError("launch: agy no anuncia el esfuerzo solicitado; usa effort null")
-    return "locally_attested", "agy models"
+        return {}
+    for line in result.stdout.splitlines():
+        message = _object(_json(line))
+        reply = _object(message.get("response"))
+        if (message.get("type") != "control_response" or reply.get("subtype") != "success"
+                or reply.get("request_id") != request["request_id"]):
+            continue
+        models = {}
+        for entry in _array(_object(reply.get("response")).get("models")):
+            model = _object(entry)
+            efforts = [e for e in CLAUDE_EFFORTS if e in _array(model.get("supportedEffortLevels"))]
+            for name in (model.get("value"), model.get("resolvedModel")):
+                if isinstance(name, str) and MODEL_ID.fullmatch(name):
+                    models[name] = efforts
+        return models
+    return {}
 
 
 def _claude_auth(binary, root):
     if binary is None:
         return "unavailable"
+    if any(k in os.environ for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL")):
+        return "api_or_custom_endpoint_environment"
+    if any(os.environ.get(k, "").lower() in {"1", "true", "yes"} for k in
+           ("CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")):
+        return "external_provider_environment"
     probe = _run([binary, "auth", "status", "--json"], root)
-    data = _object(_json(probe.stdout)) if probe is not None else {}
-    if data.get("loggedIn") is True and probe.returncode == 0:
-        if data.get("authMethod") == "claude.ai":
+    data = _object(_result_json(probe))
+    if data.get("loggedIn") is True:
+        if (data.get("authMethod") == "claude.ai" and data.get("apiProvider") == "firstParty"
+                and data.get("subscriptionType") in ("pro", "max", "team", "enterprise")):
             return "subscription"
         return "authenticated"
     return "logged_out" if data.get("loggedIn") is False else "unknown"
@@ -513,21 +513,21 @@ def _gh_auth(binary, root):
 def doctor(root: Path) -> dict:
     """Return only statuses, program availability and public model identifiers."""
     binaries = {tool: shutil.which(tool) for tool in (
-        "codex", "agy", "claude", "gh", "git", "python3", "rg", "node", "godot", "godot4", "blender",
+        "codex", "claude", "gh", "git", "python3", "rg", "node", "godot", "godot4", "blender",
     )}
     codex_auth = _codex_auth(binaries["codex"], root)
     source, models = _codex_catalog(binaries["codex"], root, codex_auth)
+    claude_auth = _claude_auth(binaries["claude"], root)
     return {
         "orca": _orca(root),
         "codex": {
             "installed": binaries["codex"] is not None, "auth": codex_auth,
             "catalog_source": source, "models": models,
         },
-        "antigravity": {
-            "installed": binaries["agy"] is not None, "models": _agy_models(binaries["agy"], root),
-            "auth": "unverified" if binaries["agy"] is not None else "unavailable",
+        "claude": {
+            "installed": binaries["claude"] is not None, "auth": claude_auth,
+            "models": _claude_models(binaries["claude"], root) if claude_auth == "subscription" else {},
         },
-        "claude": {"auth": _claude_auth(binaries["claude"], root)},
         "gh": {"auth": _gh_auth(binaries["gh"], root)},
         "tools": {tool: path is not None for tool, path in binaries.items()},
     }
@@ -539,8 +539,14 @@ def validate_launch(root: Path, provider: str, model: str, effort: str | None) -
     orca = _orca(root)
     if not orca["reachable"] or provider not in orca["agents"]:
         raise ConfigError("launch: Orca no está disponible con el agente solicitado instalado")
-    if provider == "antigravity":
-        auth, source = _agy_launch_catalog(root, model, effort)
+    if provider == "claude":
+        binary = shutil.which("claude")
+        auth = _claude_auth(binary, root)
+        if auth != "subscription":
+            raise ConfigError("launch: Claude Code requiere una suscripción activa de claude.ai de primera parte")
+        source, models = "claude initialize", _claude_models(binary, root)
+        if model not in models or (effort is not None and effort not in models[model]):
+            raise ConfigError("launch: el par modelo/esfuerzo no se pudo verificar en el catálogo de Claude Code")
     else:
         binary = shutil.which("codex")
         auth = _codex_auth(binary, root)

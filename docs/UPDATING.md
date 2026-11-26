@@ -22,3 +22,17 @@ When the project and template make conflicting changes to a managed file, the co
 The updater writes each file by replacement and writes the manifest last. If a write fails, it attempts to restore files it has already changed. An abrupt interruption such as a power outage can leave partial changes and the `.studio/lifecycle-pending` directory. The command blocks new operations while that directory exists.
 
 Confirm the previous process has ended. Back up the working tree, review `git status`, and use your commit or backup to restore the affected files and manifest to their previous state. Once you have restored that state, remove `.studio/lifecycle-pending` and rerun the preview. Recovery from an abrupt interruption is manual.
+
+## Upgrading from 1.0 to 2.0
+
+The supported provider IDs are `claude` and `codex`. From the new template checkout, preview and apply the update as described above. The updater preserves project-owned root files and local overrides.
+
+Sign in with `claude auth login`. Projects that used the factory configuration can then run `python .studio/scripts/studio.py validate --online` to check the new team.
+
+Projects with local overrides need three additional steps.
+
+1. Review `.studio/local/team.yaml`. To adopt the new defaults, remove the `provider`, `model`, and `effort` overrides for `designer`, `developer`, and `artist`. Also remove any `preferred` or `fallback` override that names a retired provider. Keep other preferences. For custom routes, see the [configuration examples](CUSTOMIZATION.md#local-overrides).
+2. In `.studio/local/settings.yaml`, remove the old manual subscription attestation from the `approval` object. Claude Code now reports its subscription directly.
+3. Run `python .studio/scripts/studio.py validate --online` from the game repository. Check that the reported provider and model match your choices for each role.
+
+The updater preserves project-owned README files. Review any role descriptions you copied into your game's README.
