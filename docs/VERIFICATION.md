@@ -14,6 +14,8 @@ On 26 November 2026, the studio's online validation resolved all five configured
 
 Two native Orca workers completed release tasks in separate worktrees. Opus delivered the provider regression tests and Sonnet updated the English user guides. The director reviewed and integrated both commits and released both workers. Run `python .studio/scripts/studio.py doctor` to see the aliases, model IDs, and efforts available on your installation. Run `python .studio/scripts/studio.py validate --online` to check the configured roles. [Model customization](CUSTOMIZATION.md)
 
+All 56 regression tests passed on Python 3.11 and 3.14. A temporary game initialized with the published 1.0.0 template was upgraded through the public CLI. The preview preserved the 1.0.0 manifest, applying the update recorded 2.0.0, and online validation confirmed all five role assignments. The game's brief and its local worker limit survived the upgrade.
+
 ## Studio 1.0.0 · Original acceptance run
 
 Release checks were performed on CachyOS Linux x86-64 on 26 November 2026. The template contained only its initial Git commit at the start of the build. All acceptance projects, worker checkouts, runtime identifiers, and fixture outputs stayed outside the distribution.
