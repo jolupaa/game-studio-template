@@ -37,7 +37,7 @@ class LifecycleTests(unittest.TestCase):
             "README.md": "# Plantilla\n",
             "AGENTS.md": "# Agentes\n",
             "CHANGELOG.md": "# Cambios\n",
-            "orca.yaml": "template: true\n",
+            "orca.yaml": "defaultTabs:\n  - title: Estudio\n",
             ".gitignore": "*.tmp\n",
             ".studio/scripts/studio.py": CLI,
             ".studio/team.yaml": "team: []\n",

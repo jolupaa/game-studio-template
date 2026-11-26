@@ -322,7 +322,7 @@ def _orca(root):
 def _codex_auth(binary, root):
     if binary is None:
         return "unavailable"
-    if any(os.environ.get(key) for key in ("OPENAI_API_KEY", "CODEX_API_KEY")):
+    if any(key in os.environ for key in ("OPENAI_API_KEY", "CODEX_API_KEY")):
         return "api_key_environment"
     if os.environ.get("OPENAI_BASE_URL"):
         return "custom_endpoint_environment"
