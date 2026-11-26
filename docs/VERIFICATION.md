@@ -48,4 +48,7 @@ Orca detected Antigravity after the initial inventory. On this host, `agy models
 - The acceptance fixture validates orchestration and independent review. Engine builds, commercial platform signing, interactive playtests, and subjective game quality require an actual game project.
 - Windows and macOS execution remain unverified. Engine command plans require the matching editor, SDK, and project settings. The live run used the local Linux host and Codex.
 - Returning to the same checkout and rebinding the Run were tested. A physical reboot, a forced termination mid-update, and recovery after losing the Orca database were outside the run. The [update guide](UPDATING.md) describes how to recover a partially written installation.
-- GitHub's remote template flag requires a configured repository and sufficient permissions. The release work was local. No remote was created and no external publication was performed.
+
+## Publication
+
+After local acceptance, the owner authorized publication. GitHub reported public visibility, `main` as the default branch, and the template flag enabled. [Public template repository](https://github.com/jolupaa/game-studio-template)

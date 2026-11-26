@@ -61,4 +61,4 @@ All five roles use Codex by default. Check your account's model catalog with `do
 
 ## GitHub template repository
 
-Once the owner has a remote repository containing the reviewed version, they can enable **Settings → General → Template repository** with administrator permissions. Repositories generated from the template have their own commit history. The `update` command applies later versions from a template checkout. [GitHub documentation](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-template-repository)
+Choose **Use this template → Create a new repository** on GitHub. Clone your new repository and follow the first-project instructions above. Each generated repository has its own history. Use the studio's `update` command to bring later template changes into an existing game. [Create a repository from this template](https://github.com/jolupaa/game-studio-template/generate)
