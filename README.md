@@ -4,18 +4,19 @@ This template lets you run game development projects from a single chat. The **G
 
 ## Start your first project
 
-You need Git, Python 3.10 or later, the Orca app and CLI, Codex signed in with ChatGPT, and Claude Code signed in with a claude.ai subscription. Both subscriptions must cover the configured models. Use `python3` or `py -3` if that is the interpreter command on your machine. The hook in `orca.yaml` uses `python`.
+You need Git, Python 3.10 or later, and the Orca app and CLI. The default team uses only Codex through ChatGPT and Claude Code through claude.ai. You can also assign all five roles to either provider and sign in only to that one. Use `python3` or `py -3` if that is the interpreter command on your machine. The hook in `orca.yaml` uses `python`.
 
 Run these commands from the template checkout.
 
 ```sh
 python .studio/scripts/studio.py setup
-python .studio/scripts/studio.py validate --online
 python .studio/scripts/studio.py init ../my-game
 python .studio/scripts/studio.py init ../my-game --apply
 ```
 
-Review and commit the installation from the new repository. Open it as a project in Orca, run `python .studio/scripts/studio.py start` there, and describe the game to the director. If you used **Use this template** on GitHub and are already in a clone of your new game repository, run `init . --apply` there.
+Review and commit the installation from the new repository. If you used **Use this template** on GitHub and are already in a clone of your new game repository, run `init . --apply` there.
+
+Open the game repository as a project in Orca. Choose your team's models as described below or keep the defaults. From the game repository, run `python .studio/scripts/studio.py validate --online`, then `python .studio/scripts/studio.py start`. Describe the game to the director.
 
 ## Install in an existing project or update the studio
 
@@ -32,15 +33,32 @@ Each operation previews its plan and checks for conflicts. The manifest records 
 
 ## Default team
 
-| Role | Provider (Orca ID) | Model | Effort |
-|---|---|---|---|
-| Direction and production | Codex (`codex`) | `gpt-6.2-astra` | `high` |
-| Design | Claude Code (`claude`) | `opus` (Opus 5.5) | `medium` |
-| Technical direction and gameplay | Claude Code (`claude`) | `sonnet` (Sonnet 5.5) | `medium` |
-| Art direction and content | Claude Code (`claude`) | `sonnet` (Sonnet 5.5) | `medium` |
-| QA and playtesting | Codex (`codex`) | `gpt-6.2-sol` | `medium` |
+| Role | Configuration key | Provider (Orca ID) | Model | Effort |
+|---|---|---|---|---|
+| Direction and production | `director` | Codex (`codex`) | `gpt-6.2-astra` | `high` |
+| Design | `designer` | Claude Code (`claude`) | `opus` (Opus 5.5) | `medium` |
+| Technical direction and gameplay | `developer` | Claude Code (`claude`) | `sonnet` (Sonnet 5.5) | `medium` |
+| Art direction and content | `artist` | Claude Code (`claude`) | `sonnet` (Sonnet 5.5) | `medium` |
+| QA and playtesting | `qa` | Codex (`codex`) | `gpt-6.2-sol` | `medium` |
 
-Each provider uses its own native sign-in. Check your account's model catalogs with `doctor`. To change a model, edit `.studio/local/team.yaml` and run `validate --online`. The design, development, and art roles record a Codex fallback that you apply manually in the same file. The studio does not switch providers on its own. For a temporary specialty, the director adds an identity, responsibility, and completion condition to the task. Each instance counts toward the shared limit of three workers. [Customization](docs/CUSTOMIZATION.md) · [Delegation](.studio/protocols/delegation.md)
+For a temporary specialty, the director adds an identity, responsibility, and completion condition to the task. Each instance counts toward the shared limit of three workers. [Delegation](.studio/protocols/delegation.md)
+
+## Change the model for each agent
+
+1. From the game repository, run `python .studio/scripts/studio.py doctor`. Look under `codex.models` or `claude.models` for a model ID or alias and the reasoning effort levels it supports. Choose a model included in your subscription.
+2. Create the `.studio/local/` folder if needed, then edit `team.yaml` inside it (create the file if needed). Use **strict JSON** with double quotes. Only include the roles you want to change. Git ignores this file, so the choices stay local to this checkout.
+3. Run `python .studio/scripts/studio.py validate --online`. It prints the effective provider, model, and effort for all five roles and checks them against your signed-in providers. The new choices apply the next time the director or a worker starts.
+
+This example for `.studio/local/team.yaml` moves design to Codex and uses Opus for programming.
+
+```json
+{
+  "designer": {"provider": "codex", "model": "gpt-6.2-astra", "effort": "medium"},
+  "developer": {"provider": "claude", "model": "opus", "effort": "high"}
+}
+```
+
+Use the same format for `director`, `artist`, or `qa`. When switching providers, set `provider`, `model`, and `effort` together. Omitted roles inherit the defaults above. To restore one agent's default, remove its entry and validate again. Switching to a fallback is also a manual change in this file. [More configuration examples](docs/CUSTOMIZATION.md#local-overrides)
 
 ## Repository layout and commands
 
