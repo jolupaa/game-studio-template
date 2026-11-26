@@ -106,8 +106,9 @@ def _choice(value, allowed, location):
 
 
 def _integer(value, minimum, maximum, location):
-    if type(value) is not int or not minimum <= value <= maximum:
-        raise ConfigError(f"{location}: se esperaba un entero entre {minimum} y {maximum}")
+    if type(value) is not int or value < minimum or (maximum is not None and value > maximum):
+        limit = f"{minimum}–{maximum}" if maximum is not None else f">= {minimum}"
+        raise ConfigError(f"{location}: se esperaba un entero ({limit})")
 
 
 def _boolean_fields(value, policy, location):
@@ -148,7 +149,7 @@ def _validate_team(root, team):
         _choice(record["name"], {name}, f"{location}.name")
         _choice(record["mode"], {"coordinator" if is_director else "worker"}, f"{location}.mode")
         _choice(record["activation"], {"session" if is_director else "on-demand"}, f"{location}.activation")
-        _integer(record["max_instances"], 1, 1 if is_director else 3, f"{location}.max_instances")
+        _integer(record["max_instances"], 1, 1 if is_director else None, f"{location}.max_instances")
         _target(record["provider"], record["model"], record["effort"], location)
         instructions = f".studio/agents/{role}.md"
         _choice(record["instructions"], {instructions}, f"{location}.instructions")
@@ -191,7 +192,7 @@ def _validate_settings(root, settings):
         },
     }
     integers = {
-        "max_workers": (1, 3),
+        "max_workers": (1, None),
         "max_retries": (0, 10),
         "retry_backoff_seconds": (0, 3600),
         "task_timeout_minutes": (1, 1440),

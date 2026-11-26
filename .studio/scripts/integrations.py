@@ -349,6 +349,12 @@ def plan_blender(action: str, args: argparse.Namespace, cwd: Path, marker: Path 
 
 def plan_tools(action: str, args: argparse.Namespace, cwd: Path, marker: Path | None, exe: Path) -> list[str]:
     adapter = args.adapter
+    if adapter == "sd-cli":
+        model = path_arg(args, "input", cwd, existing=True)
+        target = path_arg(args, "output", cwd)
+        if Path(target).exists() or Path(target).suffix.lower() != ".png":
+            raise ValueError("Choose a new PNG output path.")
+        return ["-m", model, "-p", required(args, "prompt"), "-o", target]
     if adapter == "cmake":
         build = path_arg(args, "output", cwd)
         if action == "configure":
@@ -374,6 +380,7 @@ ADAPTERS = {
     "ffprobe": Adapter(("ffprobe",), "-version", ("inspect",), plan_tools),
     "ffmpeg": Adapter(("ffmpeg",), "-version", ("convert",), plan_tools),
     "magick": Adapter(("magick",), "-version", ("inspect", "convert"), plan_tools),
+    "sd-cli": Adapter(("sd-cli",), None, ("generate",), plan_tools),
     "cmake": Adapter(("cmake",), "--version", ("configure", "build", "open"), plan_tools),
     "ctest": Adapter(("ctest",), "--version", ("test",), plan_tools),
     "mcp": Adapter((), None, ()),
@@ -484,6 +491,7 @@ def register(subparsers) -> None:
         "input": "Archivo de entrada",
         "output": "Ruta del artefacto, informe o directorio de build",
         "script": "Script de importación o prueba del proyecto",
+        "prompt": "Text prompt for a local image model",
         "log": "Ruta de log para los adaptadores que la admiten",
     }.items():
         preview.add_argument(f"--{key}", help=description)

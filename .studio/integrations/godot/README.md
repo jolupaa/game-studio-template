@@ -13,7 +13,7 @@ The adapter detects `project.godot`. If `config/features` begins with a version 
 `--log` maps to `--log-file`. For C#, build through the .NET editor or use the SDK project the team already maintains. Test plugins may require their own arguments.
 
 ```sh
-python3 .studio/scripts/studio.py integrations command godot build --project /ruta/juego --preset 'Linux Demo' --output builds/juego.x86_64 --log godot.log --json
+python3 .studio/scripts/studio.py integrations command godot build --project /path/to/game --preset 'Linux Demo' --output builds/game.x86_64 --log godot.log --json
 ```
 
 ## Official references

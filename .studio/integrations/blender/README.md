@@ -6,13 +6,13 @@ The adapter detects `.blend` files in the specified directory. If there are seve
 | --- | --- |
 | `open` | Launches Blender with the file open in the GUI and automatic execution of scripts embedded in the file disabled. |
 | `test` | Runs the trusted validation script supplied via `--script` in background mode. A Python error produces a nonzero exit status. |
-| `render` | Requires an output pattern via `--output`, for example `renders/prueba_####`. Use `--frame` to select the frame (default 1). Check the composition and the actual output path. |
+| `render` | Requires an output pattern via `--output`, for example `renders/test_####`. Use `--frame` to select the frame (default 1). Check the composition and the actual output path. |
 | `import` | Requires a `.glb` or `.gltf` file via `--input` and a new `.blend` file via `--output`. The bundled script imports into an empty scene and saves the result. For other formats, use File → Import in the GUI. |
 
 Capture stdout and stderr for tests, imports, and renders. Open the result and check scale, orientation, materials, and textures. A render provides visual evidence of the asset. Use the game engine to package the game.
 
 ```sh
-python3 .studio/scripts/studio.py integrations command blender import --project /ruta/arte --input props.glb --output props.blend --json
+python3 .studio/scripts/studio.py integrations command blender import --project /path/to/art --input props.glb --output props.blend --json
 ```
 
 ## Official references

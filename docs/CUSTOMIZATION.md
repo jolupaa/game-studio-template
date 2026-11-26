@@ -12,7 +12,7 @@ The defaults are in `.studio/team.yaml` and `.studio/settings.yaml`. Use `.studi
 | `artist` | Art & Content Director | `codex/gpt-6.2-sol` | `medium` | Antigravity Gemini 4 Carbon |
 | `qa` | QA Engineer & Playtester | `codex/gpt-6.2-sol` | `medium` | Codex GPT-6.2 Sol |
 
-Each role keeps its name and its instruction file at `.studio/agents/{role}.md`. The director occupies one coordinator instance. The other roles start on demand, with one to three instances per role and a shared limit of three additional workers. Each role's configuration specifies its responsibilities, permissions, tools, and restrictions. These settings guide the coordinator. Orca and the provider also enforce runtime permissions.
+Each role keeps its name and its instruction file at `.studio/agents/{role}.md`. The director occupies one coordinator instance. The other roles start on demand. The default shared limit is three additional workers. Each role also has its own instance limit, responsibilities, permissions, tools, and restrictions. These settings guide the coordinator. Runtime access depends on Orca and the provider.
 
 The effective settings are `provider`, `model`, and `effort`. The `preferred.label` field is the display name of the preference. The `fallback` field records the Codex fallback for roles that prefer Antigravity. To switch providers, edit the effective settings. The new settings are validated before launch.
 
@@ -52,7 +52,7 @@ Attestation is local and manual because the Antigravity CLI examined during veri
 
 ## Settings
 
-- `max_workers` allows one to three workers in addition to the director. `max_retries` specifies the number of retries after the initial attempt. `retry_backoff_seconds` specifies the wait in seconds, and `task_timeout_minutes` sets the deadline in minutes.
+- `max_workers` sets the total number of workers in addition to the director. It defaults to three. Adjust it and a role's `max_instances` when the project needs a different level of concurrency. `max_retries` specifies the number of retries after the initial attempt. `retry_backoff_seconds` specifies the wait in seconds, and `task_timeout_minutes` sets the deadline in minutes.
 - `git.worker_commits` authorizes local commits by workers with the corresponding role permission. `review` configures director review and the QA step before release.
 - `integrations.orca` and `integrations.github` specify which integrations are enabled. External and destructive actions still require approval. Policy disables `git.auto_push`, the publishing permission for every role, and additional spending.
 - `memory.enabled` enables local project records. `memory.scope` accepts `studio` and `project`. `autonomy` accepts `supervised` and `delegated`, with `supervised` as the default.

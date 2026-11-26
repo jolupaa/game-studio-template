@@ -51,6 +51,16 @@ class IntegrationTests(unittest.TestCase):
             "--executable", executable or sys.executable, "--json", *options,
         )
 
+    def test_local_image_generation_plans_literal_prompt_and_preserves_existing_output(self):
+        model = self.file("models/sample.safetensors")
+        options = ["--input", str(model), "--prompt", "Blue sky with clouds", "--output", "preview.png"]
+        code, out, error = self.command("sd-cli", "generate", *options)
+        self.assertEqual(code, 0, error)
+        self.assertEqual(json.loads(out)["argv"][1:],
+                         ["-m", str(model), "-p", "Blue sky with clouds", "-o", str(self.root / "preview.png")])
+        self.file("preview.png", b"existing")
+        self.assertNotEqual(self.command("sd-cli", "generate", *options)[0], 0)
+
     def test_detects_markers_versions_and_ignores_mcp_credentials(self):
         self.file("ProjectSettings/ProjectVersion.txt", "m_EditorVersion: 6000.0.42f1\n")
         self.file("project.godot", 'config_version=5\n[application]\n[rendering]\nconfig/features=PackedStringArray("4.3", "GL Compatibility")\n')

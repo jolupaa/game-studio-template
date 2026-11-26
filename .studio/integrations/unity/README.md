@@ -6,14 +6,14 @@ The adapter detects `ProjectSettings/ProjectVersion.txt`. The inventory displays
 | --- | --- |
 | `open` | Opens the GUI with `-projectPath`. Check the Console and the initial scene. |
 | `compile` | Opens in batch mode and exits after startup and the active script refresh. This can populate `Library/`. Check the exit code and compilation log. |
-| `test` | Uses Unity Test Framework. Requires `--output resultados.xml` and accepts `--platform EditMode` or `PlayMode`. Review the XML and the number of tests run. Use the editor for suites that require graphics. |
+| `test` | Uses Unity Test Framework. Requires `--output results.xml` and accepts `--platform EditMode` or `PlayMode`. Review the XML and the number of tests run. Use the editor for suites that require graphics. |
 | `build` | Requires `--platform linux64\|win64\|macos` and `--output` with the executable or bundle path. It uses the enabled scenes and the project's build modules. For additional profiles or platforms, use the build method defined by the project. |
 | `import` | With no options, Unity processes the files in `Assets/` during batch startup. Use `--input` for a reviewed `.unitypackage`. Check the imported files and metadata. |
 
 Batch commands write to stdout with `-logFile -`. Pass `--log` to select a file. The inventory shows the usual location of `Editor.log`. Run one instance per project.
 
 ```sh
-python3 .studio/scripts/studio.py integrations command unity test --project /ruta/juego --platform EditMode --output resultados.xml --log unity.log --json
+python3 .studio/scripts/studio.py integrations command unity test --project /path/to/game --platform EditMode --output results.xml --log unity.log --json
 ```
 
 ## Official references

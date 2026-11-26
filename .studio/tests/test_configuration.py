@@ -55,18 +55,18 @@ class ConfigurationTests(unittest.TestCase):
 
     def test_local_overrides_merge_objects_and_replace_lists(self):
         self.override("team.yaml", {"developer": {"effort": "high", "tools": ["git"]}})
-        self.override("settings.yaml", {"max_workers": 2, "memory": {"enabled": False}})
+        self.override("settings.yaml", {"max_workers": 4, "memory": {"enabled": False}})
         team, settings = config.load_config(self.root)
         self.assertEqual(team["developer"]["tools"], ["git"])
         self.assertEqual(team["developer"]["effort"], "high")
         self.assertEqual(team["designer"]["effort"], "medium")
-        self.assertEqual(settings["max_workers"], 2)
+        self.assertEqual(settings["max_workers"], 4)
         self.assertFalse(settings["memory"]["enabled"])
         self.assertEqual(settings["memory"]["scope"], "studio")
 
     def test_rejects_invalid_settings(self):
         for invalid in (
-            {"max_workers": 4},
+            {"max_workers": 0},
             {"max_retries": True},
             {"task_timeout_minutes": 0},
             {"state_dir": "../outside"},
