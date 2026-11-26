@@ -151,7 +151,8 @@ def eligible(task, tasks, workers, team, settings, retry):
         raise StudioError("Hay dependencias sin completar.")
     attempts = [w for w in workers if w["taskId"] == task["id"]]
     if retry:
-        if (task["status"] != "failed" or not attempts or retry != task.get("dispatch_id")
+        # Orca lists attempts newest first. Settled tasks may omit dispatch_id.
+        if (task["status"] != "failed" or not attempts or retry != attempts[0].get("dispatchId")
                 or len(attempts) > settings["max_retries"] or any(not settled(w) for w in attempts)):
             raise StudioError("Reintento sin fallo confirmado, Dispatch incorrecto o límite agotado.")
     elif task["status"] not in ("ready", "pending") or attempts:

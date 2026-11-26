@@ -34,7 +34,10 @@ def verify(root, run):
     for role, prereqs in expected.items():
         task = by_role[role]
         require({by_role[r]["id"] for r in prereqs} == set(json.loads(task["deps"])), f"Grafo incorrecto: {role}")
-        worker = next(w for w in workers if w["dispatchId"] == task["dispatch_id"])
+        attempts = [w for w in workers if w["taskId"] == task["id"]]
+        require(len(attempts) == 1, f"Expected one native dispatch for {role}, found {len(attempts)}.")
+        worker = attempts[0]
+        require(worker.get("state") == "succeeded", f"The dispatch for {role} did not succeed.")
         require(worker["terminalState"] == "released", f"Worker retenido: {role}")
         worktrees.add(worker["workspace"])
         detail = call(root, "orchestration", "worker-show", "--dispatch", worker["dispatchId"], "--full")

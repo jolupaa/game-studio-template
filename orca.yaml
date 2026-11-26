@@ -5,7 +5,7 @@
   "setupAgentStartupPolicy": "wait-for-setup",
   "defaultTabs": [
     {
-      "title": "Estudio"
+      "title": "Studio"
     }
   ]
 }

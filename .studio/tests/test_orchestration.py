@@ -35,8 +35,8 @@ class DispatchPolicy(unittest.TestCase):
         self.assertFalse(orca.overlaps(["art"], ["artist/mesh"]))
 
     def test_retry_must_reference_failed_attempt(self):
-        self.task.update(status="failed", dispatch_id="dispatch-b")
-        rows = [{"taskId": "a", "state": "failed"}]
+        self.task.update(status="failed")
+        rows = [{"taskId": "a", "dispatchId": "dispatch-b", "state": "failed"}]
         for dispatch, attempts in [(None, rows), ("dispatch-old", rows), ("dispatch-b", rows * 2)]:
             with self.assertRaises(ValueError):
                 orca.eligible(self.task, {"a": self.task}, attempts, self.team, self.settings, dispatch)
@@ -64,7 +64,9 @@ class DispatchPolicy(unittest.TestCase):
 
     def test_offline_schema_and_nonrecursive_hook(self):
         root = Path(__file__).resolve().parents[2]
+        if (root / ".studio/managed.json").exists():
+            self.skipTest("Installed projects may own a pre-existing orca.yaml.")
         native = json.loads((root / "orca.yaml").read_text())
         self.assertEqual(native["scripts"]["setup"], "python .studio/scripts/studio.py validate")
         self.assertEqual(native["setupAgentStartupPolicy"], "wait-for-setup")
-        self.assertEqual(native["defaultTabs"], [{"title": "Estudio"}])
+        self.assertEqual(native["defaultTabs"], [{"title": "Studio"}])
