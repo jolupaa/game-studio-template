@@ -1,8 +1,8 @@
-# Tarea
+# Task
 
-- **Responsable y revisión base** — [Persona · referencia]
-- **Resultado** — [Qué debe poder hacer o verificar el jugador o el equipo]
-- **Alcance y dependencias** — [Archivos, escenas, datos o trabajos implicados]
-- **Criterios** — [Casos observables, incluida la regresión relevante]
-- **Verificación** — [Comando o recorrido, plataforma y evidencia esperada]
-- **Entrega** — [Destino, formato y notas para quien retome el trabajo]
+- **Owner and baseline revision** — [Person · reference]
+- **Outcome** — [What the player or team must be able to do or verify]
+- **Scope and dependencies** — [Files, scenes, data, or related work]
+- **Criteria** — [Observable cases, including the relevant regression]
+- **Verification** — [Command or test steps, platform, and expected evidence]
+- **Delivery** — [Destination, format, and notes for whoever takes over]

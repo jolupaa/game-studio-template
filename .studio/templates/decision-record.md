@@ -1,8 +1,8 @@
-# Registro de decisión
+# Decision record
 
-- **Decisión y estado** — [Fecha · responsable · propuesta / aceptada / reemplazada]
-- **Contexto** — [Qué hay que resolver y qué restricciones aplican]
-- **Opciones** — [Alternativas revisadas y evidencia relevante]
-- **Elección y motivo** — [Criterio que inclinó la decisión]
-- **Consecuencias** — [Coste, dependencias y tareas]
-- **Revisión** — [Qué señal justificaría reabrirla y dónde comprobarla]
+- **Decision and status** — [Date · owner · proposed / accepted / superseded]
+- **Context** — [What needs to be resolved and which constraints apply]
+- **Options** — [Alternatives considered and relevant evidence]
+- **Choice and rationale** — [The criterion that determined the outcome]
+- **Consequences** — [Cost, dependencies, and tasks]
+- **Review** — [What would warrant reopening the decision and where to check for it]

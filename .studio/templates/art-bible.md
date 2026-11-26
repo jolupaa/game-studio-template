@@ -1,8 +1,8 @@
-# Biblia de arte
+# Art bible
 
-- **Dirección** — [Intención visual, referencias y criterio de selección]
-- **Lenguaje** — [Paleta, formas, escala, luz, tipografía y legibilidad]
-- **Pipeline** — [Fuentes, naming, exportación, importación y archivos de ejemplo]
-- **Presupuestos** — [Resolución, polígonos, texturas y coste según plataforma]
-- **Revisión** — [Escena de referencia, formatos y comprobaciones antes de integrar]
-- **Procedencia** — [Licencias, atribución, dueño y rutas de los originales]
+- **Direction** — [Visual intent, references, and selection criteria]
+- **Visual language** — [Palette, shapes, scale, lighting, typography, and legibility]
+- **Pipeline** — [Source files, naming conventions, export, import, and example files]
+- **Budgets** — [Resolution, polygon counts, textures, and cost by platform]
+- **Review** — [Reference scene, formats, and checks before integration]
+- **Provenance** — [Licenses, attribution, owner, and paths to original files]

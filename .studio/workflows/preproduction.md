@@ -1,13 +1,21 @@
-# Preproducción
+# Preproduction
 
-**Entrada**. Visión, evidencia del prototipo y riesgos conocidos.
+**Entry criteria**
 
-1. Define el alcance con el [GDD](../templates/gdd.md), el [roadmap](../templates/roadmap.md) y una lista de cortes. Prioriza por el bucle y los riesgos.
-2. Registra [arquitectura](../templates/architecture.md), pipeline de arte y audio, versiones, salida de builds y plataforma de referencia.
-3. Elige una sección representativa para la vertical slice. Fija qué debe demostrar de diseño, arte, audio, rendimiento, integración y QA.
+A vision, prototype evidence, and known risks.
 
-**Salida**. Alcance secuenciado con responsables, una ruta de build y criterios observables para la slice. Registra cualquier prerrequisito pendiente.
+1. Define the scope using the GDD, roadmap, and cut list. Prioritize the gameplay loop and the risks. [GDD template](../templates/gdd.md) · [Roadmap template](../templates/roadmap.md)
+2. Document the architecture, art and audio pipeline, versions, build output location, and reference platform. [Architecture template](../templates/architecture.md)
+3. Choose a representative section for the vertical slice. Define what it must demonstrate for design, art, audio, performance, integration, and QA.
 
-**Handoff**. A vertical slice, con tickets, dependencias, presupuestos y formato de evidencia.
+**Exit criteria**
 
-**Jam**. Resume el bucle, las responsabilidades, la fecha del build y la lista de cortes en el brief.
+A sequence of scoped work with owners, a path to producing a build, and observable criteria for the slice. Record any outstanding prerequisites.
+
+**Handoff**
+
+Pass the tickets, dependencies, budgets, and required evidence format to the vertical slice team.
+
+**Game jam**
+
+Summarize the gameplay loop, responsibilities, build date, and cut list in the brief.

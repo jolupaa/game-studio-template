@@ -1,13 +1,21 @@
-# Proyecto nuevo
+# New project
 
-**Entrada**. Una intención de juego, una persona responsable y restricciones conocidas de tiempo o plataforma.
+**Entry criteria**
 
-1. Rellena el [brief](../templates/project-brief.md) en `studio-project/`. Define qué puede jugarse en la primera entrega y qué decisión queda abierta.
-2. Define dueño de la memoria y de los builds. Registra el motor y la versión elegidos, o qué prueba hace falta para elegirlos.
-3. Identifica el camino de arranque, las dependencias y el primer smoke test. Cuando exista un proyecto de motor, comprueba apertura y ejecución en el entorno objetivo y guarda el primer log.
+A game idea, an owner, and known time or platform constraints.
 
-**Salida**. Brief y primer objetivo comprobable con responsable. Si ya existe un proyecto de motor, enlaza la evidencia de arranque o el bloqueo.
+1. Fill out the brief in `studio-project/`. Define what will be playable in the first deliverable and which decision remains open. [Project brief template](../templates/project-brief.md)
+2. Assign ownership of the project record and builds. Record the chosen engine and version, or the test needed to make that choice.
+3. Identify the startup steps, dependencies, and first smoke test. Once the engine project exists, verify that it opens and runs in the target environment and save the first log.
 
-**Handoff**. A concepto o prototipo, con la restricción más importante y el primer criterio que se probará.
+**Exit criteria**
 
-**Jam**. Una página compartida y una máquina que pueda producir el build desde el principio.
+A brief and a first testable objective with an owner. If the engine project already exists, link to evidence that it starts or to the blocker.
+
+**Handoff**
+
+Pass the most important constraint and the first criterion to test to the concept or prototype team.
+
+**Game jam**
+
+Use one shared page and make sure one machine can produce the build from the start.

@@ -1,13 +1,21 @@
-# Corrección de errores
+# Bug fix
 
-**Entrada**. [Informe](../templates/bug-report.md) con versión, entorno y diferencia entre el resultado esperado y el observado.
+**Entry criteria**
 
-1. Reproduce con el caso mínimo y conserva logs o captura. Si es intermitente, registra frecuencia, semillas, condiciones y evidencia disponible.
-2. Localiza la causa, aplica el cambio y repite el caso en condiciones equivalentes. Añade una regresión automatizada cuando capture un fallo que la suite actual no cubre.
-3. Comprueba recorridos contiguos y el build afectado cuando el problema dependa del empaquetado o el dispositivo.
+A bug report records the version, environment, and difference between the expected and observed results. [Bug report template](../templates/bug-report.md)
 
-**Salida**. Revisión, estado de reproducción antes y después y resultado de las comprobaciones. Si falta evidencia, el incidente conserva responsable y estado abierto.
+1. Reproduce the bug with the smallest possible test case and retain logs or a screenshot. If the bug is intermittent, record its frequency, seeds, conditions, and available evidence.
+2. Identify the cause, apply the fix, and rerun the case under equivalent conditions. Add an automated regression test if it covers a failure the current suite misses.
+3. Check related flows. If the issue depends on packaging or the device, test the affected build.
 
-**Handoff**. A QA o al dueño de la entrega, con severidad, pasos, build y deuda conocida.
+**Exit criteria**
 
-**Jam**. Prioriza arranque, bloqueos del bucle, pérdida de progreso y fallos que impidan entregar.
+Record the revision, whether the bug reproduced before and after the fix, and the verification results. Keep the issue open and assigned if evidence is still missing.
+
+**Handoff**
+
+Send the severity, steps, build, and known debt to QA or the release owner.
+
+**Game jam**
+
+Prioritize startup failures, gameplay blockers, loss of progress, and anything that prevents submission.

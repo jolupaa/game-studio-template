@@ -1,8 +1,8 @@
-# Visión
+# Vision
 
-- **Fantasía** — [Qué papel asume el jugador y qué experiencia busca]
-- **Pilares** — [Hasta tres cualidades. Indica cómo se reconocen al jugar]
-- **Bucle** — [Acción → respuesta → nueva decisión]
-- **Contexto** — [Público, plataforma, controles y duración de sesión]
-- **Alcance inicial** — [Qué se puede probar y qué se corta primero]
-- **Validación** — [Observación que respaldará la visión]
+- **Player fantasy** — [The role the player takes on and the experience they seek]
+- **Pillars** — [Up to three qualities and how they show up in play]
+- **Gameplay loop** — [Action → response → next decision]
+- **Context** — [Audience, platform, controls, and session length]
+- **Initial scope** — [What can be tested and what to cut first]
+- **Validation** — [Observation that would support the vision]

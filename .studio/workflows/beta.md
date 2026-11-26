@@ -1,13 +1,21 @@
 # Beta
 
-**Entrada**. Alcance de entrega fijado y build distribuible para QA.
+**Entry criteria**
 
-1. Prueba el artefacto en equipos objetivo y en un entorno limpio. Comprueba instalación, controles, rutas críticas, guardados o migraciones y rendimiento según la matriz acordada.
-2. Registra severidad y evidencia. Limita el trabajo a estabilización y a incidencias necesarias para la salida.
-3. Identifica un candidato con revisión y artefacto trazables. Repite smoke y los casos de riesgo en ese candidato.
+The release scope is fixed and QA has a distributable build.
 
-**Salida**. Candidato reproducible y sin bloqueos según los criterios acordados. Documenta incidencias aceptadas con dueño.
+1. Test the artifact on target devices and in a clean environment. Use the agreed QA matrix to verify installation, controls, critical paths, saves or migrations, and performance.
+2. Record severity and evidence. Limit work to stabilization and issues that must be resolved for release.
+3. Select a candidate with a traceable revision and artifact. Repeat the smoke tests and high-risk cases on that candidate.
 
-**Handoff**. A release, con candidato, resultados, requisitos de distribución y plan de corrección o reversión.
+**Exit criteria**
 
-**Jam**. Congela cambios nuevos y prueba el archivo final descargado o descomprimido localmente en otro equipo o perfil.
+A reproducible candidate that meets the agreed criteria and is free of blockers. Document accepted issues and assign owners.
+
+**Handoff**
+
+Pass the candidate, results, distribution requirements, and fix or rollback plan to the release team.
+
+**Game jam**
+
+Freeze new changes and test the final file after downloading or extracting it locally on another device or user profile.

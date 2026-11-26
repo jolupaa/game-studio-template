@@ -1,13 +1,21 @@
 # Vertical slice
 
-**Entrada**. Sección representativa, presupuesto y criterios de preproducción.
+**Entry criteria**
 
-1. Integra una experiencia de principio a fin con entrada, bucle, feedback audiovisual, resolución y reinicio.
-2. Empaqueta para el equipo objetivo. Comprueba arranque, controles, legibilidad, audio, rendimiento y errores con QA. Ejecuta un playtest y mide el coste real de completar la sección.
-3. Ajusta el roadmap, las guías de contenido y el pipeline a partir de la evidencia. Identifica qué se escala y qué se recorta.
+A representative section, budget, and preproduction criteria.
 
-**Salida**. Build jugable de referencia, informe de QA y decisión de producción respaldada por coste y calidad observados.
+1. Integrate a complete experience with a starting point, a gameplay loop, audiovisual feedback, a resolution, and a restart.
+2. Package the build for target hardware. Work with QA to check startup, controls, legibility, audio, performance, and bugs. Run a playtest and measure the actual cost of completing the section.
+3. Use the evidence to update the roadmap, content guidelines, and pipeline. Identify what to scale up and what to cut.
 
-**Handoff**. A producción, con artefacto, revisión, criterios de aceptación por disciplina y riesgos que requieren seguimiento.
+**Exit criteria**
 
-**Jam**. Usa el primer tramo completo jugable como referencia. Congela las mecánicas que ya funcionan y dedica el tiempo restante a estabilidad y presentación.
+A reference playable build, a QA report, and a production decision supported by observed cost and quality.
+
+**Handoff**
+
+Send the artifact, revision, acceptance criteria for each discipline, and risks that need follow-up to production.
+
+**Game jam**
+
+Use the first complete playable section as a reference. Freeze the mechanics that already work and spend the remaining time on stability and presentation.

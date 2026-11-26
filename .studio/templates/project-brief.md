@@ -1,8 +1,8 @@
-# Brief del proyecto
+# Project brief
 
-- **Juego y responsable** — [Nombre · persona · fecha]
-- **Propuesta** — [Qué hace el jugador, para quién y en qué plataforma]
-- **Primera entrega** — [Artefacto, fecha y recorrido que debe poder jugarse]
-- **Alcance** — [Imprescindibles y cortes previstos]
-- **Restricciones** — [Equipo, tiempo, motor, licencias y dependencias aplicables]
-- **Riesgo inmediato** — [Hipótesis y prueba que resolverá la decisión]
+- **Game and owner** — [Name · person · date]
+- **Game premise** — [What the player does, who the game is for, and which platform it targets]
+- **First deliverable** — [Artifact, date, and sequence that must be playable]
+- **Scope** — [Essential work and planned cuts]
+- **Constraints** — [Team, time, engine, licenses, and applicable dependencies]
+- **Immediate risk** — [Hypothesis and test that will inform the decision]

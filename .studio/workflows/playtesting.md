@@ -1,13 +1,21 @@
 # Playtesting
 
-**Entrada**. Build identificado, perfil de participante y pregunta de observación.
+**Entry criteria**
 
-1. Prepara una tarea breve y un recorrido reproducible. Comprueba que el participante pueda arrancar sin ayuda y que exista una opción de reinicio.
-2. Observa acciones, dudas y abandonos. Registra tiempos, citas autorizadas y fallos junto a revisión y configuración. Deja que el jugador intente resolver la tarea antes de explicarla.
-3. Resume patrones en el [informe](../templates/playtest-report.md), vincula bugs reproducibles y prioriza cambios según impacto y evidencia.
+An identified build, a participant profile, and a question to answer through observation.
 
-**Salida**. Decisión vinculada a observaciones, con tareas o motivo documentado para mantener el diseño.
+1. Prepare a short task and a reproducible test flow. Check that the participant can start without assistance and has a way to restart.
+2. Observe what participants do, where they hesitate, and where they stop. Record timings, quotes shared with permission, and failures alongside the revision and configuration. Give the player a chance to complete the task before explaining it.
+3. Summarize patterns in the report, link to reproducible bugs, and prioritize changes by impact and evidence. [Playtest report template](../templates/playtest-report.md)
 
-**Handoff**. A diseño, producción y QA con build, preguntas abiertas y próximos casos a probar.
+**Exit criteria**
 
-**Jam**. Pide a una persona que no haya visto el juego que arranque y complete el bucle. Usa los primeros tropiezos para decidir cortes y correcciones.
+A decision tied to observations, with follow-up tasks or a documented reason to retain the design.
+
+**Handoff**
+
+Send the build, open questions, and next cases to test to design, production, and QA.
+
+**Game jam**
+
+Ask someone who has never seen the game to launch it and complete the loop. Use the first problems they encounter to decide what to cut or fix.

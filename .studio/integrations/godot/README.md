@@ -1,19 +1,21 @@
 # Godot 4
 
-Detecta `project.godot`. Si `config/features` empieza con una versión, el inventario la muestra como indicio de la serie mayor y menor. Consulta la versión del ejecutable con `--probe`. Elige el editor .NET con `--executable` o `STUDIO_GODOT_EXECUTABLE` si el proyecto lo requiere.
+The adapter detects `project.godot`. If `config/features` begins with a version number, the inventory shows it as an indication of the major and minor release series. Use `--probe` to check the executable version. If the project requires the .NET editor, select it with `--executable` or `STUDIO_GODOT_EXECUTABLE`.
 
-| Operación | Opciones y evidencia |
+| Operation | Options and verification |
 | --- | --- |
-| `open` | Abre el proyecto con `--editor`. Verifica el árbol de escena y el panel de salida. |
-| `compile` | Pide `--script` de GDScript y prepara `--check-only`. Es una comprobación de análisis de ese script. |
-| `test` | Pide `--script` con el runner headless del proyecto. El runner debe terminar y propagar su estado. Revisa log y recuento de casos. |
-| `import` | Prepara `--headless --import` para que el editor procese los recursos ya copiados al proyecto. Comprueba errores y archivos generados. |
-| `build` | Pide `--preset` de `export_presets.cfg` y `--output` con nombre de fichero. Requiere un binario editor, plantillas de exportación compatibles y el directorio de destino. |
+| `open` | Opens the project with `--editor`. Check the scene tree and the Output panel. |
+| `compile` | Requires a GDScript file via `--script` and prepares a `--check-only` command to check that the script parses. |
+| `test` | Requires the project's headless test runner via `--script`. The runner must terminate and propagate its exit status. Review the log and test count. |
+| `import` | Prepares a `--headless --import` command so the editor can process resources already copied into the project. Check for errors and inspect generated files. |
+| `build` | Requires a preset from `export_presets.cfg` via `--preset` and a filename via `--output`. The build needs an editor executable, compatible export templates, and the destination directory. |
 
-`--log` se convierte en `--log-file`. Para C# usa la compilación del editor .NET o el proyecto del SDK que ya mantiene el equipo. Los plugins de test pueden requerir sus propios argumentos.
+`--log` maps to `--log-file`. For C#, build through the .NET editor or use the SDK project the team already maintains. Test plugins may require their own arguments.
 
 ```sh
 python3 .studio/scripts/studio.py integrations command godot build --project /ruta/juego --preset 'Linux Demo' --output builds/juego.x86_64 --log godot.log --json
 ```
 
-Fuentes oficiales. [CLI de Godot](https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html) · [Exportación de proyectos](https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html) · [Conceptos básicos de C#](https://docs.godotengine.org/en/stable/tutorials/scripting/c_sharp/c_sharp_basics.html)
+## Official references
+
+[Godot command-line interface](https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html) · [Exporting projects](https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html) · [C# basics](https://docs.godotengine.org/en/stable/tutorials/scripting/c_sharp/c_sharp_basics.html)

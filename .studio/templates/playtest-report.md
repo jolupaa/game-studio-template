@@ -1,8 +1,8 @@
-# Informe de playtest
+# Playtest report
 
-- **Pregunta y contexto** — [Hipótesis, build, plataforma y perfil de participantes]
-- **Tarea** — [Instrucción dada y criterio observable]
-- **Observaciones** — [Acción, tiempo, resultado y notas representativas]
-- **Patrones** — [Frecuencia, impacto y límites de la muestra]
-- **Decisión** — [Mantener, ajustar o cortar con evidencia]
-- **Seguimiento** — [Tickets, responsable y caso para repetir]
+- **Question and context** — [Hypothesis, build, platform, and participant profile]
+- **Task** — [Instruction given and observable criterion]
+- **Observations** — [Action, time, outcome, and representative notes]
+- **Patterns** — [Frequency, impact, and sample limitations]
+- **Decision** — [Keep, adjust, or cut, with supporting evidence]
+- **Follow-up** — [Tickets, owner, and case to repeat]

@@ -1,13 +1,21 @@
-# Concepto
+# Concept
 
-**Entrada**. Brief y restricciones de audiencia, plataforma y calendario.
+**Entry criteria**
 
-1. Redacta la [visión](../templates/vision.md) con la fantasía del jugador y la secuencia acción, respuesta y siguiente decisión.
-2. Evalúa las propuestas frente a los pilares, el alcance y los riesgos. Documenta el concepto elegido y el motivo.
-3. Formula la hipótesis de mayor riesgo y cómo observarla en una prueba corta. Especifica qué resultado justificaría descartar o cambiar el concepto.
+A brief and known audience, platform, and schedule constraints.
 
-**Salida**. Visión con bucle, alcance inicial y una hipótesis comprobable.
+1. Write the vision around the player fantasy and the sequence of action, response, and next decision. [Vision template](../templates/vision.md)
+2. Evaluate proposals against the pillars, scope, and risks. Document the chosen concept and the reasoning behind it.
+3. State the riskiest hypothesis and how a short test will reveal whether it holds. Specify what result would justify dropping or changing the concept.
 
-**Handoff**. A prototipo, con tarea, límite de tiempo, responsable y criterio para seguir, ajustar o cortar.
+**Exit criteria**
 
-**Jam**. Elige un verbo principal y una experiencia que pueda explicarse en una frase.
+A vision that defines the gameplay loop, initial scope, and a testable hypothesis.
+
+**Handoff**
+
+Pass the task, time limit, owner, and criteria for continuing, adjusting, or cutting the concept to the prototype team.
+
+**Game jam**
+
+Choose one primary action and an experience you can describe in a single sentence.

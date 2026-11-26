@@ -1,13 +1,21 @@
-# Prototipo
+# Prototype
 
-**Entrada**. Hipótesis de diseño o riesgo técnico, criterio de decisión y límite de tiempo.
+**Entry criteria**
 
-1. Implementa el camino más corto para probar la hipótesis. Usa contenido temporal e instrumenta el resultado observable.
-2. Facilita cómo arrancar, reiniciar y repetir el caso. Prepara un build de prueba si el riesgo depende del dispositivo, los controles o la instalación.
-3. Ejecuta una prueba y registra versión, resultado y limitaciones en `studio-project/`. Decide continuar, iterar o cortar y enlaza la evidencia.
+A design hypothesis or technical risk, a decision criterion, and a time limit.
 
-**Salida**. Resultado reproducible con una decisión y deuda del prototipo visible.
+1. Implement the shortest path to testing the hypothesis. Use temporary content and add instrumentation to capture the observable result.
+2. Document how to launch, restart, and repeat the test case. Prepare a test build if the risk depends on the device, controls, or installation.
+3. Run a test and record its version, result, and limitations in `studio-project/`. Decide whether to continue, iterate, or cut the prototype and link to the evidence.
 
-**Handoff**. A concepto o preproducción, con el resultado, revisión y piezas que pueden reutilizarse.
+**Exit criteria**
 
-**Jam**. Toma una decisión al terminar el tiempo asignado y conserva solo el camino jugable elegido.
+A reproducible result, a decision, and a clear record of the prototype's technical debt.
+
+**Handoff**
+
+Return the result, revision, and reusable components to the concept or preproduction team.
+
+**Game jam**
+
+Make the decision at the end of the time box and keep only the chosen playable path.

@@ -1,8 +1,8 @@
 # Handoff
 
-- **Entrega y destinatario** — [Resultado · persona o disciplina]
-- **Referencia** — [Commit, rama, versión y entorno]
-- **Artefacto** — [Ruta, contenido y cómo abrir, probar o reproducir]
-- **Evidencia** — [Criterio → comprobación ejecutada → resultado y log]
-- **Pendiente o bloqueado** — [Impacto, prioridad, dependencia y responsable]
-- **Siguiente acción** — [Qué se retoma y cuál es el criterio de salida]
+- **Deliverable and recipient** — [Result · person or discipline]
+- **Reference** — [Commit, branch, version, and environment]
+- **Artifact** — [Path, contents, and how to open, test, or reproduce it]
+- **Evidence** — [Criterion → check performed → result and log]
+- **Outstanding or blocked work** — [Impact, priority, dependency, and owner]
+- **Next action** — [Work to resume and its exit criterion]

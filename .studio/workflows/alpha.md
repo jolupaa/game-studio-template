@@ -1,13 +1,21 @@
-# Alfa
+# Alpha
 
-**Entrada**. Funcionalidades y contenido imprescindibles integrados o con excepciones documentadas.
+**Entry criteria**
 
-1. Empaqueta un build identificable. Recorre bucle principal, progreso, guardado y salida cuando apliquen. Ejecuta smoke y regresiones de áreas integradas.
-2. Haz inventario de faltantes, rendimiento y errores con impacto en el jugador. Fija el umbral para pasar a beta y corta trabajo que lo ponga en peligro.
-3. Registra resultado, deuda y dueños. Ajusta el roadmap hacia cierre de contenido y estabilización.
+All essential features and content are integrated, with any exceptions documented.
 
-**Salida**. Build que permite recorrer el juego previsto y lista priorizada de trabajo de estabilización con severidad y dueño.
+1. Package a build with an identifiable revision. Exercise the core loop, progression, saving, and quitting where applicable. Run smoke and regression tests on integrated areas.
+2. List missing work, performance issues, and player-facing bugs. Set the threshold for moving to beta and cut work that puts it at risk.
+3. Record the results, outstanding debt, and owners. Update the roadmap to focus on finishing content and stabilizing the game.
 
-**Handoff**. A beta, con build, matriz de QA, cortes y fallos que bloquean el paso.
+**Exit criteria**
 
-**Jam**. Declara alfa cuando pueda jugarse de principio a fin y protege esa revisión con un build que arranque.
+A build that supports a playthrough of the intended game, plus a prioritized list of stabilization work with severity and owners.
+
+**Handoff**
+
+Send the build, QA matrix, cuts, and blockers to the beta team.
+
+**Game jam**
+
+Declare alpha when the game is playable from start to finish. Preserve that revision in a build that launches.

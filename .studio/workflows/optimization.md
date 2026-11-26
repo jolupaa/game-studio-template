@@ -1,13 +1,21 @@
-# Optimización
+# Optimization
 
-**Entrada**. Presupuesto o regresión de rendimiento con escena, dispositivo y configuración identificados.
+**Entry criteria**
 
-1. Mide el baseline en un build representativo. Conserva herramienta de perfilado, ruta de reproducción, muestras, revisión y métrica objetivo.
-2. Localiza el coste dominante. Aplica un cambio medible y registra el compromiso de calidad o memoria si lo hay.
-3. Compara con el mismo recorrido, dispositivo y configuración. Comprueba el efecto sobre estabilidad y experiencia con QA.
+A performance budget or regression with the scene, device, and configuration identified.
 
-**Salida**. Medición antes y después frente al presupuesto y decisión de mantener, ajustar o revertir el cambio.
+1. Measure the baseline on a representative build. Record the profiling tool, reproduction steps, samples, revision, and target metric.
+2. Identify the highest cost. Make a measurable change and document any quality or memory trade-off.
+3. Compare results using the same test steps, device, and configuration. Work with QA to check the impact on stability and the player experience.
 
-**Handoff**. Al dueño del presupuesto, con trazas, condiciones y métricas pendientes.
+**Exit criteria**
 
-**Jam**. Mide el peor tramo del bucle en el dispositivo objetivo y resuelve el cuello de botella que impida jugar.
+Before-and-after measurements against the budget and a decision to keep, adjust, or revert the change.
+
+**Handoff**
+
+Send the traces, test conditions, and outstanding metrics to the budget owner.
+
+**Game jam**
+
+Measure the slowest part of the loop on the target device and fix the bottleneck that prevents play.

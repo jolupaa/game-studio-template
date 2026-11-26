@@ -1,10 +1,10 @@
 # Roadmap
 
-**Objetivo de la entrega** — [Fecha, plataforma y resultado jugable]
+**Delivery objective** — [Date, platform, and playable outcome]
 
-| Hito | Responsable | Fecha | Dependencias | Prueba de salida | Estado |
+| Milestone | Owner | Date | Dependencies | Exit check | Status |
 | --- | --- | --- | --- | --- | --- |
-| [Hito] | [Persona] | [Fecha] | [Tarea] | [Build, caso o aprobación] | [Estado] |
+| [Milestone] | [Person] | [Date] | [Task] | [Build, test case, or approval] | [Status] |
 
-- **Cortes en orden** — [Qué se puede retirar y cuándo se decide]
-- **Riesgos** — [Señal, respuesta y persona responsable]
+- **Cut order** — [What can be dropped and when to decide]
+- **Risks** — [Warning sign, response, and owner]

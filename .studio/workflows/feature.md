@@ -1,13 +1,21 @@
-# Funcionalidad
+# Feature
 
-**Entrada**. [Tarea](../templates/task.md) con comportamiento esperado, dependencias y criterios de aceptación observables.
+**Entry criteria**
 
-1. Identifica puntos de entrada, datos que necesitan compatibilidad y casos límite. Actualiza la ficha del GDD si cambia una regla.
-2. Implementa e integra en el camino habitual del jugador. Ejecuta pruebas disponibles, añade cobertura para el comportamiento nuevo cuando corresponda y comprueba regresiones cercanas.
-3. Verifica en un build si afecta arranque, guardados, contenido cocinado, controles, plataforma o distribución. Registra evidencia por criterio.
+A task describes the expected behavior, dependencies, and observable acceptance criteria. [Task template](../templates/task.md)
 
-**Salida**. Criterios comprobados en la revisión y limitaciones registradas.
+1. Identify entry points, data that requires compatibility, and edge cases. Update the GDD feature entry if a rule changes.
+2. Implement the feature and integrate it into the player's usual flow. Run the available tests, add coverage for new behavior where appropriate, and check for regressions in related areas.
+3. Verify the feature in a build if it affects startup, saves, cooked content, controls, the platform, or distribution. Record evidence for each criterion.
 
-**Handoff**. A revisión y QA, con archivos o escenas afectadas, instrucciones de prueba y riesgos.
+**Exit criteria**
 
-**Jam**. Prefiere una tarea que cierre el bucle y pueda comprobarse en minutos dentro del build.
+Acceptance criteria verified on the revision and limitations documented.
+
+**Handoff**
+
+Send the affected files or scenes, test instructions, and risks to reviewers and QA.
+
+**Game jam**
+
+Choose a task that completes the gameplay loop and can be verified in the build within minutes.

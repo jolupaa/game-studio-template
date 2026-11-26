@@ -1,11 +1,11 @@
-# Documento de diseño
+# Game design document
 
-- **Resumen** — [Fantasía, público, plataforma y pilares]
-- **Bucle** — [Inicio → acción → resultado → progreso o reinicio]
-- **Reglas** — [Controles, objetivos, derrota, recursos y valores de partida]
-- **Experiencia** — [Recorrido representativo, feedback, audio y accesibilidad]
-- **Referencia de prueba** — [Revisión, build o escena que demuestra el bucle]
+- **Overview** — [Player fantasy, audience, platform, and pillars]
+- **Gameplay loop** — [Start → action → outcome → progress or restart]
+- **Rules** — [Controls, objectives, loss conditions, resources, and starting values]
+- **Player experience** — [Representative playthrough, feedback, audio, and accessibility]
+- **Test reference** — [Revision, build, or scene that demonstrates the loop]
 
-| Funcionalidad | Regla o ficha | Estado | Evidencia |
+| Feature | Rule or feature entry | Status | Evidence |
 | --- | --- | --- | --- |
-| [Nombre] | [Detalle o enlace] | [Idea / diseñada / en curso / implementada / cortada] | [Prueba o ruta] |
+| [Name] | [Detail or link] | [Idea / designed / in progress / implemented / cut] | [Test or path] |

@@ -1,8 +1,8 @@
-# Informe de error
+# Bug report
 
-- **Síntoma y severidad** — [Qué falla y a quién afecta]
-- **Entorno** — [Build o commit, plataforma, hardware, escena y configuración]
-- **Reproducción** — [Estado inicial, pasos, frecuencia y semilla si aplica]
-- **Esperado y observado** — [Resultado de cada uno en el punto de fallo]
-- **Evidencia** — [Log, vídeo, captura o guardado sin datos personales]
-- **Seguimiento** — [Responsable y prueba para confirmar la corrección]
+- **Symptom and severity** — [What fails and who it affects]
+- **Environment** — [Build or commit, platform, hardware, scene, and configuration]
+- **Reproduction** — [Initial state, steps, frequency, and seed if applicable]
+- **Expected and observed results** — [Both outcomes at the point of failure]
+- **Evidence** — [Log, video, screenshot, or save file free of personal data]
+- **Follow-up** — [Owner and test to confirm the fix]
