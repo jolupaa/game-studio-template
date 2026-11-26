@@ -105,14 +105,14 @@ def contract(raw, team):
 def spec_text(root, job, team, settings):
     role = team[job["role"]]
     guide = (root / role["instructions"]).read_text(encoding="utf-8")
-    commit_policy = "Entrega un commit local." if (
+    commit_policy = "Deliver a local commit." if (
         role["permissions"]["local_commit"] and settings["git"]["worker_commits"]
-    ) else "Deja el diff en tu worktree para que el director lo revise y confirme."
+    ) else "Leave the diff in your worktree for the director to review and commit."
     return (PREFIX + json.dumps(job, ensure_ascii=False) + "\n\n" + guide
-            + "\nPermisos del rol: " + json.dumps(role["permissions"], ensure_ascii=False)
-            + "\nTrabaja sólo en tu worktree. writes es el ámbito autorizado, [] significa lectura."
-            + " No lances otros agentes. Si modificas archivos: " + commit_policy
-            + " Reporta al director con worker_done y los IDs reales del preámbulo de Orca.")
+            + "\nRole permissions: " + json.dumps(role["permissions"], ensure_ascii=False)
+            + "\nWork in the assigned worktree. The writes list defines your write scope. An empty list means read-only."
+            + " The director handles all agent launches. For changed files: " + commit_policy
+            + " Report to the director with worker_done using the real IDs from your Orca dispatch.")
 
 
 def native_job(task):
@@ -220,10 +220,10 @@ def operate(args, root, team, settings):
     if action == "start":
         local_project(root, settings)
         guide = (root / team["director"]["instructions"]).read_text(encoding="utf-8")
-        prompt = ("Actúa como director. Lee AGENTS.md y .studio/protocols/orchestration.md. "
-                  "Consulta status, la memoria del proyecto y la configuración antes de delegar.\n" + guide)
+        prompt = ("Act as the studio director. Read AGENTS.md and .studio/protocols/orchestration.md. "
+                  "Check status, project memory, and the effective configuration before delegating.\n" + guide)
         if args.objective:
-            prompt += "\n\nEncargo del propietario para esta sesión:\n" + args.objective
+            prompt += "\n\nOwner's assignment for this session:\n" + args.objective
         if args.prompt_only:
             return {"prompt": prompt}
         w = workspace(root)

@@ -209,8 +209,8 @@ def detect_engine(root: Path, tracked: set[str]) -> str:
     if any(Path(name).name == "project.godot" for name in paths):
         engines.append("Godot")
     if len(engines) > 1:
-        return f"Por confirmar ({', '.join(engines)})"
-    return engines[0] if engines else "Por confirmar"
+        return f"To be confirmed ({', '.join(engines)})"
+    return engines[0] if engines else "To be confirmed"
 
 
 def protected_ignore(current: File | None, source: File) -> File:
@@ -286,8 +286,8 @@ def plan_files(
             else:
                 messages.append(f"Conservar {name} del proyecto")
         memory = {
-            "studio-project/brief.md": "# Brief del proyecto\n\nDescribe el juego y su alcance.\n",
-            "studio-project/status.md": f"# Estado del proyecto\n\n- Motor: {engine}\n",
+            "studio-project/brief.md": "# Project brief\n\nDescribe the intended player experience, audience, platforms, scope, constraints, and first testable milestone.\n",
+            "studio-project/status.md": f"# Project status\n\n- Engine: {engine}\n",
         }
         for name, content in memory.items():
             if read_file(root / name) is None and name not in tracked:
