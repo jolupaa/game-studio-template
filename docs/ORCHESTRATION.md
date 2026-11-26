@@ -1,38 +1,56 @@
-# Operar desde el director
+# Run the studio as director
 
-Requiere un proyecto inicializado, abierto en Orca, con los archivos que se delegarán confirmados en Git. Ejecuta la CLI de ese checkout. Los ejemplos usan IDs devueltos por tu propia sesión.
+Use an initialized project open in Orca, with the files workers will need already committed to Git. Run the CLI from that checkout. Substitute the IDs returned by your own session in the examples.
 
 ```sh
-python .studio/scripts/studio.py run "Validar el contrato de una entrega"
-python .studio/scripts/studio.py task .studio/local/contrato.json
+python .studio/scripts/studio.py run "Validate a deliverable contract"
+python .studio/scripts/studio.py task .studio/local/contract.json
 python .studio/scripts/studio.py dispatch TASK_ID
 python .studio/scripts/studio.py status
 ```
 
-Ejemplo mínimo de contrato para `task`. Un director puede generar estos archivos automáticamente. La ruta de escritura es un archivo o directorio concreto dentro del proyecto. Una lista vacía concede lectura. Cada cadena de `deps` debe ser un ID del mismo Run.
+The example below shows a minimal contract for `task`. A director can generate these files automatically. Each write path identifies a specific file or directory within the project. An empty list allows read-only access. Each string in `deps` must be an ID from the same Run.
 
 ```json
 {
-  "title": "Revisar el brief",
+  "title": "Review the brief",
   "role": "designer",
-  "objective": "Identificar una hipótesis verificable en el brief.",
-  "context": "Usar studio-project/brief.md del commit de partida.",
-  "scope": "Primera hipótesis de diseño.",
+  "objective": "Identify a testable hypothesis in the brief.",
+  "context": "Use studio-project/brief.md from the starting commit.",
+  "scope": "The first design hypothesis.",
   "writes": [],
   "deps": [],
-  "deliverables": "Una hipótesis en el informe al director.",
-  "constraints": "Lectura local y sin nuevos recursos.",
-  "acceptance": "Incluye un resultado observable.",
-  "verification": "El director coteja la hipótesis con el brief."
+  "deliverables": "Report one hypothesis to the director.",
+  "constraints": "Read local files only and use no new resources.",
+  "acceptance": "Include an observable outcome.",
+  "verification": "The director checks the hypothesis against the brief."
 }
 ```
 
-`task` crea la tarea y sus dependencias con Orca. Repetir el mismo contrato devuelve su ID. El límite predeterminado es de tres workers en ejecución, aparte del director. Cada lanzamiento usa el proveedor/modelo/esfuerzo efectivos, el repositorio de ese proyecto y la rama comprobada. El bloqueo local serializa las decisiones de lanzamiento. Dos trabajos independientes pueden ejecutarse a la vez, incluso con el mismo rol. Se comprueban propietarios de rutas, dependencias y reintentos antes de llamar a la API nativa. Los cambios locales de configuración se incorporan a la selección del director.
+`task` creates the task and its dependencies in Orca. Submitting the same contract again returns the same ID. By default, up to three workers can run in addition to the director. Each launch uses the effective provider, model, and effort, along with the project repository and the verified branch. A local lock serializes launch decisions. Independent tasks can run concurrently, even when they use the same role. The CLI checks path ownership, dependencies, and retries before calling the native API. The director's selection incorporates local configuration changes.
 
-**Mensajes y revisión.** Envía preguntas a `dispatch:DISPATCH_ID` mediante `orca orchestration send --environment local --to dispatch:DISPATCH_ID --type question --subject "Consulta" --body "Pregunta concreta" --json`. El destinatario responde con `reply --id MESSAGE_ID`. Lee el resultado y las evidencias con `orca orchestration task-list --environment local --run RUN_ID --full --json`. Si se necesita una aprobación nativa, consulta `gate-create --help` y `gate-resolve --help` bajo `orca orchestration`. Sólo el propietario concede permisos fuera del encargo. [Protocolo de comunicación](../.studio/protocols/communication.md)
+## Messages and review
 
-**Recuperación.** Abre el mismo checkout, inicia o reutiliza el director y ejecuta `resume`. La CLI contrasta el workspace, consulta Orca, vincula de nuevo el coordinador con `run-use` y muestra tareas, workers y worktrees de Git. Revisa las ramas con cambios pendientes, los commits reales y el estado de proyecto antes de continuar. Tras una respuesta perdida de creación, coteja el objetivo y su marca local con `orca orchestration run-list --environment local --json`; usa `resume --adopt RUN_ID` sólo para ese objetivo. Para una tarea o lanzamiento cuya respuesta se perdió, inspecciona `status`, el buzón y `worker-show`. Recupera la misma petición con los identificadores y las instrucciones que emitió Orca. Evita un segundo lanzamiento mientras la actividad del primero siga sin confirmar.
+Send questions to `dispatch:DISPATCH_ID` using `orca orchestration send --environment local --to dispatch:DISPATCH_ID --type question --subject "Question" --body "Your specific question" --json`. The recipient responds with `reply --id MESSAGE_ID`. Read the result and evidence with `orca orchestration task-list --environment local --run RUN_ID --full --json`. If you need a native approval gate, see `gate-create --help` and `gate-resolve --help` under `orca orchestration`. Only the owner can grant permissions outside the assignment. [Communication protocol](../.studio/protocols/communication.md)
 
-**Cierre.** Comprueba el diff y la verificación de cada worker, y ejecuta `release DISPATCH_ID`. Si la liberación es asíncrona, consulta `status` hasta ver `released`. `finish studio-project/status.md` comprueba que no hay tareas abiertas ni terminales retenidos, y que el registro de entrega está confirmado en Git. Guarda la ficha de recuperación como historial local. El Run permanece consultable en Orca.
+## Recovery
 
-**Métricas.** `status` consulta número de intentos, edad de la tarea desde su creación, estado, host, terminal y resultado según Orca. `supervise` aplica el plazo al intento desde su despacho. Cuenta los fallos, bloqueos y tareas completadas de la ejecución real. Registra tokens sólo cuando el proveedor entregue una medida atribuible al trabajo.
+Open the same checkout, start or reuse the director session, and run `resume`. The CLI checks the workspace, queries Orca, reconnects the coordinator with `run-use`, and displays tasks, workers, and Git worktrees. Before continuing, review branches with pending changes, the actual commits, and the project status. If a Run creation response is lost, use `orca orchestration run-list --environment local --json` to match the objective and its local marker. Use `resume --adopt RUN_ID` only for the matching objective. If a task creation or launch response is lost, check `status`, the inbox, and `worker-show`. Recover the same request using the IDs and instructions Orca returned. Determine whether the first launch took effect before attempting another launch.
+
+## Close a Run
+
+Check each worker's diff and verification evidence, then run `release DISPATCH_ID`. If release is asynchronous, run `status` until it shows `released`. The `finish studio-project/status.md` command checks that all tasks are closed, all terminals are released, and the delivery record is committed to Git. It archives the recovery record locally. The Run remains available in Orca.
+
+## Metrics
+
+`status` queries Orca for the attempt count, time since task creation, status, host, terminal, and outcome. `supervise` measures the attempt's deadline from dispatch. Count failures, blockers, and completed tasks from the actual Run. Record token usage only when the provider supplies a measurement attributable to the task.
+
+## Repeat live verification
+
+Follow the [live acceptance procedure](../.studio/tests/LIVE.md) from an Orca session with a verified provider and a fresh temporary project outside the template. After completing the Run, releasing its workers, and committing the delivery record, run this command from the template checkout with the temporary project path and the actual Run ID.
+
+```sh
+python -B .studio/tests/verify_live.py "/path/to/temporary-project" RUN_ID
+```
+
+The verifier checks the four completed tasks, their dependencies, the launch settings recorded by Orca, distinct worktrees, released terminals, and tracked deliverables. It also runs the fixture check and confirms that the integration checkout is clean.

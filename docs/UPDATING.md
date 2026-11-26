@@ -1,24 +1,24 @@
-# Actualización del estudio
+# Update the studio
 
-Usa un checkout de confianza de la plantilla con la versión deseada en `HEAD`. Ejecuta el comando desde ese checkout, con la raíz Git del juego como destino.
+Use a trusted template checkout with the desired version at `HEAD`. Run the command from that checkout and use the game repository root as the destination.
 
 ```sh
-python3 -B .studio/scripts/studio.py update "/ruta/mi juego"
-python3 -B .studio/scripts/studio.py update "/ruta/mi juego" --apply
+python3 -B .studio/scripts/studio.py update "/path/my game"
+python3 -B .studio/scripts/studio.py update "/path/my game" --apply
 ```
 
-El comando lee la distribución del commit de `HEAD`. Incluye los archivos raíz definidos por la plantilla y los archivos permitidos de `.studio/` y `docs/`. El estado local, las cachés y las ediciones sin commit quedan fuera. El archivo `VERSION` de la fuente usa el formato numérico `X.Y.Z`. El actualizador rechaza una versión inferior a la registrada en el manifiesto.
+The command reads the distribution from the commit at `HEAD`. The distribution includes the root files defined by the template and the eligible files in `.studio/` and `docs/`. Local state, caches, and uncommitted edits are excluded. The template's `VERSION` file uses numeric `X.Y.Z` format. The updater rejects versions older than the one recorded in the manifest.
 
-## Archivos gestionados y conflictos
+## Managed files and conflicts
 
-El actualizador compara los SHA-256 del manifiesto del juego con los archivos actuales y con la versión entrante. Actualiza o retira un archivo cuando su contenido aún coincide con la versión instalada. Si la plantilla mantuvo el archivo, conserva también los cambios locales. Puede aceptar un archivo que ya coincide con la versión entrante.
+The updater compares the SHA-256 hashes in the game's manifest with the current files and the incoming version. It updates or removes a file when its contents still match the installed version. If the template leaves the file unchanged, the updater keeps local edits. It can also accept a file that already matches the incoming version.
 
-`studio-project/`, el estado local y los archivos raíz del juego se conservan. `.gitignore` puede recibir las reglas de exclusión del estado local. La versión instalada se consulta en `.studio/managed.json`. El `VERSION` de la raíz puede pertenecer al propio juego.
+The updater preserves `studio-project/`, local state, and the game's root files. It may add rules to `.gitignore` to exclude local state. Check `.studio/managed.json` for the installed studio version. The root `VERSION` file may belong to the game itself.
 
-Cuando ambas partes cambian un archivo gestionado de forma incompatible, el comando muestra el conflicto y se detiene antes de aplicar el plan. Guarda la personalización fuera de la ruta en conflicto. Para un archivo que sigue en la plantilla, deja en esa ruta la versión base o la versión entrante exacta. Si la plantilla retira el archivo, conserva tu copia con otro nombre y deja la ruta anterior vacía. Después, repite la vista previa y la aplicación. Reincorpora las personalizaciones que correspondan y revisa `git diff` y `git status` antes de hacer el commit.
+When the project and template make conflicting changes to a managed file, the command shows the conflict and stops before applying the plan. Save your customization outside the conflicting path. If the template still includes the file, put an exact copy of either the base version or the incoming version at that path. If the template removes the file, save your copy under another name and remove the old path. Run the preview again, then apply the update. Reapply any relevant customizations and review `git diff` and `git status` before committing.
 
-## Recuperar una operación interrumpida
+## Recover from an interrupted operation
 
-La aplicación escribe cada archivo mediante reemplazo y registra el manifiesto al final. Ante un error de escritura, intenta restaurar los archivos ya modificados. Una terminación abrupta, como un corte de energía, puede dejar cambios parciales y el directorio `.studio/lifecycle-pending`. El comando bloquea nuevas operaciones mientras exista ese directorio.
+The updater writes each file by replacement and writes the manifest last. If a write fails, it attempts to restore files it has already changed. An abrupt interruption such as a power outage can leave partial changes and the `.studio/lifecycle-pending` directory. The command blocks new operations while that directory exists.
 
-Confirma que el proceso anterior terminó. Guarda una copia del árbol de trabajo, revisa `git status` y restaura los archivos afectados y el manifiesto al estado previo desde tu commit o copia. Retira el directorio `.studio/lifecycle-pending` después de restaurar el estado y vuelve a ejecutar la vista previa. La recuperación de una terminación abrupta es manual.
+Confirm the previous process has ended. Back up the working tree, review `git status`, and use your commit or backup to restore the affected files and manifest to their previous state. Once you have restored that state, remove `.studio/lifecycle-pending` and rerun the preview. Recovery from an abrupt interruption is manual.

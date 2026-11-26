@@ -1,16 +1,16 @@
-# Diagnóstico
+# Troubleshooting
 
-| Síntoma | Comprobación y recuperación |
+| Symptom | What to check and how to recover |
 |---|---|
-| Orca no responde | Abre la aplicación local. Compara `orca --version` con `orca status --environment local --json`. Usa el ejecutable de la instalación activa. |
-| Workspace desconocido | Abre la raíz Git en Orca. Comprueba `orca worktree current --json` desde ese checkout. Para el director usa el workspace principal acordado. |
-| Hook de setup fallido | Ejecuta `python --version` y `python .studio/scripts/studio.py validate` en el mismo shell. Revisa hooks previos del proyecto y el intérprete que usa el host. |
-| Proveedor o modelo rechazado | Consulta `doctor`, `orca agent installed --environment local --json` y, si existe, `agy models`. Configura un ID de tu cuenta y ejecuta `validate --online`. |
-| El worker solicita permisos | Inspecciona la acción y el alcance. El director solicita al propietario únicamente la aprobación pertinente. Mantén abierto el bloqueo si faltan permisos. |
-| Dependencia o ruta ocupada | Revisa el grafo y las reservas. Espera el resultado del productor, verifica su diff e integra su commit antes de lanzar al consumidor. |
-| Se perdió un recibo | Consulta Run, Task y Dispatch reales y los IDs de petición devueltos. Reanuda el Run antes de decidir un reintento. |
-| El worker se desconectó | Inspecciona `worker-show`, el worktree y el último commit. Una liveness indeterminada requiere reconciliación antes de reemplazarlo. |
-| Hay un conflicto de actualización | Conserva las versiones del proyecto y la plantilla. Revisa la vista previa y resuelve deliberadamente los archivos afectados según [actualización](UPDATING.md). |
-| Falta un motor o hay otra versión | Usa `integrations --help`; comprueba el ejecutable y la versión del proyecto. Las pruebas de motores requieren las herramientas y licencias de ese host. |
+| Orca is unresponsive | Open the local app. Compare `orca --version` with `orca status --environment local --json`. Use the executable from the active installation. |
+| Orca does not recognize the workspace | Open the Git repository root in Orca. Run `orca worktree current --json` from that checkout. Use the agreed main workspace for the director. |
+| The setup hook fails | Run `python --version` and `python .studio/scripts/studio.py validate` in the same shell. Check existing project hooks and the interpreter the host uses. |
+| Orca rejects the provider or model | Run `doctor`, `orca agent installed --environment local --json`, and `agy models` if available. Configure an ID available to your account and run `validate --online`. |
+| A worker requests permission | Inspect the action and its scope. The director asks the owner only for the approval the action requires. Keep the task blocked until the owner grants any missing permissions. |
+| A dependency or reserved path blocks a task | Review the dependency graph and path reservations. Wait for the upstream deliverable, verify its diff, and integrate its commit before dispatching the dependent task. |
+| A receipt is missing | Check the actual Run, Task, and Dispatch records and any returned request IDs. Resume the Run before deciding whether to retry. |
+| A worker disconnects | Inspect `worker-show`, the worktree, and the latest commit. If you cannot tell whether the worker is still active, reconcile its state before starting a replacement. |
+| An update reports a conflict | Keep both the project and template versions. Review the preview and resolve the affected files as described in the [update guide](UPDATING.md). |
+| An engine is missing or the version differs | Use `integrations --help` and check the executable and the project's engine version. Engine tests require the tools and licenses on that host. |
 
-Ante un fallo de esquema, ejecuta primero `validate` y compara las personalizaciones con el ejemplo documentado. Git conserva la infraestructura y la memoria del proyecto. El estado de ejecución pertenece a la instancia de Orca y a los archivos locales ignorados. Una copia de Git por sí sola no recupera procesos activos.
+If schema validation fails, run `validate` first and compare your customizations with the documented example. Git stores the infrastructure and the project records. The Orca instance and ignored local files hold execution state. A Git copy alone cannot recover running processes.

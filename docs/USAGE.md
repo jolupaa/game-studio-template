@@ -1,6 +1,6 @@
-# Trabajo diario
+# Daily use
 
-Abre la raíz del videojuego en Orca. Si acabas de crear el repositorio, sigue primero la [instalación](INSTALLATION.md). Después ejecuta:
+Open the game's repository root in Orca. If you just created the repository, follow the [installation guide](INSTALLATION.md) first. Then run these commands.
 
 ```sh
 python .studio/scripts/studio.py doctor
@@ -8,16 +8,16 @@ python .studio/scripts/studio.py validate --online
 python .studio/scripts/studio.py start
 ```
 
-Describe el juego al director. Por ejemplo, indica la experiencia que buscas, para quién, plataformas y límites del primer hito. El director consulta el brief y detecta las decisiones que requieren tu criterio. En un juego existente revisa la rama actual, el motor, los assets y las pruebas antes de proponer un cambio. Si ya tienes un chat de dirección, reutilízalo. `start --prompt-only` devuelve instrucciones para una sesión abierta.
+Describe the game to the director. Include the experience you want to create, the intended audience, the target platforms, and the limits of the first milestone. The director reads the brief and identifies decisions that need your input. For an existing game, the director reviews the current branch, engine, assets, and tests before proposing changes. Reuse your director chat if you already have one. `start --prompt-only` prints instructions for an open session.
 
-| Acción del propietario | Trabajo del director |
+| Owner's action | Director's responsibilities |
 |---|---|
-| Acordar una visión y un alcance inicial | Conservar el brief, las hipótesis y las opciones de validación |
-| Pedir un prototipo | Seleccionar el workflow y probar pronto la mecánica con recursos provisionales |
-| Aprobar el vertical slice | Planificar entregas con dependencias, builds y revisión separada |
-| Revisar una entrega | Presentar commit, evidencia reproducible, riesgos y costes pendientes |
-| Volver tras un reinicio | Ejecutar `resume`, leer estado y contrastar los worktrees con Orca |
+| Agree on a vision and initial scope | Record the brief, hypotheses, and ways to validate them |
+| Request a prototype | Choose a workflow and test the mechanic early with placeholder assets |
+| Approve the vertical slice | Plan deliverables with dependencies, builds, and separate review |
+| Review a deliverable | Present the commit, reproducible evidence, risks, and outstanding costs |
+| Return after a restart | Run `resume`, read the project status, and reconcile the worktrees with Orca |
 
-Los [workflows](../.studio/workflows/) y [formatos](../.studio/templates/) se aplican por necesidad. Conserva en `studio-project/` un estado breve, referencias a builds, decisiones y defectos abiertos. Amplía GDD, arquitectura, Art Bible, backlog e historial cuando el proyecto los necesite. En un prototipo corto basta con hipótesis, build y observaciones.
+Use the [workflows](../.studio/workflows/) and [templates](../.studio/templates/) as needed. Keep a short status update, build references, decisions, and open defects in `studio-project/`. Expand the GDD, architecture documentation, art bible, backlog, and history as the project needs them. For a short prototype, a hypothesis, a build, and observations are enough.
 
-Los prototipos conjuntos de diseño y programación con modelos provisionales toman como referencia la práctica descrita por Team Asobi. La incorporación de observaciones de jugadores a la priorización sigue la experiencia documentada por Supergiant durante Hades. [Entrevista oficial con Team Asobi](https://blog.playstation.com/2024/09/09/astro-bot-how-team-asobi-created-a-unified-vision-for-fun/) · [Supergiant sobre Hades](https://www.supergiantgames.com/blog/hades-now-out-of-early-access/)
+Joint design and programming prototypes with placeholder models follow the approach described by Team Asobi. Using player observations to set priorities draws on Supergiant's documented experience developing Hades. [Official Team Asobi interview](https://blog.playstation.com/2024/09/09/astro-bot-how-team-asobi-created-a-unified-vision-for-fun/) · [Supergiant on Hades](https://www.supergiantgames.com/blog/hades-now-out-of-early-access/)

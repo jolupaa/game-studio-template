@@ -1,7 +1,7 @@
-# Aceptación y revisión
+# Acceptance and review
 
-En el brief de cada tarea especifica el resultado observable, los casos límite y la comprobación reproducible. Una entrega contiene la versión, los pasos ejecutados, su resultado y lo pendiente. El director comprueba archivos y evidencia antes de desbloquear la integración.
+Specify the observable outcome, edge cases, and reproducible check in each task brief. A deliverable includes the version, the steps performed, their results, and any outstanding work. The director reviews the files and evidence before clearing the deliverable for integration.
 
-QA parte de la versión que integra los cambios relacionados. Reproduce la prueba, comprueba una regresión relevante, clasifica fallos y registra entorno. El autor corrige en otra tarea y QA verifica el arreglo y el caso original. Usa un intento de corrección por ciclo y el límite fijado en settings. Superado el límite, el director decide reducir alcance, cambiar el enfoque o escalar. El defecto permanece abierto hasta contar con evidencia.
+QA starts from the version that integrates the related changes. Reproduce the test, check for a relevant regression, classify failures, and record the environment. The author fixes the defect in a separate task, and QA verifies the fix and the original case. Allow one correction attempt per cycle, up to the limit specified in settings. Once that limit is reached, the director decides whether to reduce scope, change approach, or escalate. Keep the defect open until there is evidence of a fix.
 
-Para una mecánica jugable exige interacción directa y observación humana cuando la hipótesis sea diversión, legibilidad o accesibilidad. Para un cambio documental puede bastar un recorrido reproducible de lectura o instalación. Conserva el dictamen en `studio-project/` con commit, evidencia y riesgos aceptados.
+For a playable mechanic, require direct interaction and human observation if the hypothesis concerns fun, readability, or accessibility. For a documentation change, a reproducible walkthrough of the instructions or installation may suffice. Record the review outcome in `studio-project/` with the commit, evidence, and accepted risks.

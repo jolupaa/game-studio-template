@@ -1,36 +1,36 @@
-# Instalación de la plantilla
+# Install the template
 
-Necesitas Python 3.10 o posterior, Git y un checkout de confianza de la plantilla con la versión deseada en `HEAD`. Ejecuta allí los comandos siguientes. Usa la raíz del juego como destino.
+You need Python 3.10 or later, Git, and a trusted template checkout with the desired version at `HEAD`. Run the commands below from that checkout and use the game repository root as the destination.
 
-Cada comando muestra una vista previa. Repite el comando con `--apply` para aplicar el plan al árbol de trabajo. Si aparecen conflictos, el comando devuelve un código distinto de cero.
+Each command shows a preview. Run it again with `--apply` to apply the plan to the working tree. If the command finds conflicts, it exits with a nonzero status.
 
-## Crear un repositorio para un juego nuevo
+## Create a repository for a new game
 
 ```sh
-python3 -B .studio/scripts/studio.py init "/ruta/mi juego"
-python3 -B .studio/scripts/studio.py init "/ruta/mi juego" --apply
+python3 -B .studio/scripts/studio.py init "/path/my game"
+python3 -B .studio/scripts/studio.py init "/path/my game" --apply
 ```
 
-El comando crea el destino si hace falta e inicializa Git si el directorio carece de repositorio. Puedes omitir el destino cuando ya estás en el directorio del juego y ejecutas `studio.py` por su ruta absoluta desde la plantilla.
+The command creates the destination if needed and initializes Git if the directory has no repository. You can omit the destination if you are already in the game directory and invoke the template's `studio.py` by its absolute path.
 
-Si vas a convertir en juego un clon de la plantilla, entra en ese clon y usa el destino explícito:
+To turn a template clone into a game repository, enter the clone and specify the destination explicitly.
 
 ```sh
 python3 -B .studio/scripts/studio.py init .
 python3 -B .studio/scripts/studio.py init . --apply
 ```
 
-## Incorporar el estudio a un juego existente
+## Add the studio to an existing game
 
 ```sh
-python3 -B .studio/scripts/studio.py install "/ruta/mi juego"
-python3 -B .studio/scripts/studio.py install "/ruta/mi juego" --apply
+python3 -B .studio/scripts/studio.py install "/path/my game"
+python3 -B .studio/scripts/studio.py install "/path/my game" --apply
 ```
 
-`install` requiere la raíz de un repositorio Git existente. Busca marcadores de Godot, Unity y Unreal Engine en la raíz y en los archivos del índice. Si encuentra varios motores o carece de indicios suficientes, deja el motor por confirmar en el estado inicial.
+`install` requires the root of an existing Git repository. It looks for Godot, Unity, and Unreal Engine markers in the root directory and in files in the index. If it finds multiple engines or too little evidence, it leaves the engine unconfirmed in the initial project state.
 
-La instalación conserva `README.md`, `AGENTS.md`, `orca.yaml`, `VERSION` y `CHANGELOG.md` cuando ya pertenecen al proyecto. Si hace falta, añade al final de `.gitignore` las reglas para `.studio/local/` y `.studio/state/`, preservando su contenido anterior. Si Git ya tiene archivos de esos directorios en el índice, revisa su contenido y retíralos del índice antes de instalar. Si una regla de `.studio/.gitignore` anula la exclusión, corrígela antes de volver a aplicar.
+The installer preserves project-owned copies of `README.md`, `AGENTS.md`, `orca.yaml`, `VERSION`, and `CHANGELOG.md`. It appends ignore rules for `.studio/local/` and `.studio/state/` to `.gitignore` as needed, preserving existing rules. If Git already tracks files in those directories, review their contents and remove them from the index before installation. If a rule in `.studio/.gitignore` overrides an exclusion, fix it before running the installer again.
 
-La memoria inicial se guarda en `studio-project/brief.md` y `studio-project/status.md`. Los archivos de memoria existentes se conservan. El manifiesto `.studio/managed.json` registra la versión de la plantilla y los SHA-256 de los archivos gestionados. Git debe versionar la memoria compartida, el manifiesto y los archivos del estudio. Revisa `git status` desde el juego y registra la instalación en un commit propio.
+The initial project records go in `studio-project/brief.md` and `studio-project/status.md`. The installer preserves existing records. The `.studio/managed.json` manifest records the template version and SHA-256 hashes of managed files. Track the shared project records, manifest, and studio files in Git. Run `git status` from the game repository and record the installation in a dedicated commit.
 
-Si ya existe un manifiesto válido, repetir `init` o `install` deja los archivos tal como están. Para incorporar otra versión, sigue la [guía de actualización](UPDATING.md).
+If a valid manifest already exists, rerunning `init` or `install` leaves all files as they are. To install a different version, follow the [update guide](UPDATING.md).

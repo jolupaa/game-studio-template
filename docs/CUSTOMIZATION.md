@@ -1,10 +1,10 @@
-# Personalizar el estudio
+# Customize the studio
 
-Los valores de fábrica viven en `.studio/team.yaml` y `.studio/settings.yaml`. Usa `.studio/local/team.yaml` y `.studio/local/settings.yaml` para preferencias de esta máquina. Los cuatro archivos usan UTF-8 y YAML 1.2 en sintaxis JSON estricta. Usa comillas dobles en las claves y cadenas, y evita comentarios, comas finales y claves duplicadas. El cargador fusiona objetos por clave y reemplaza las listas completas.
+The defaults are in `.studio/team.yaml` and `.studio/settings.yaml`. Use `.studio/local/team.yaml` and `.studio/local/settings.yaml` for machine-specific preferences. All four files use UTF-8 and YAML 1.2 with strict JSON syntax. Use double quotes for keys and strings, and avoid comments, trailing commas, and duplicate keys. The loader merges objects by key and replaces lists in full.
 
-## Equipo
+## Team
 
-| Rol | Nombre de misión | Proveedor y modelo efectivos | Esfuerzo | Preferencia |
+| Role | Role title | Effective provider and model | Effort | Preference |
 | --- | --- | --- | --- | --- |
 | `director` | Game Director & Executive Producer | `codex/gpt-6.2-astra` | `high` | Codex GPT-6.2 Astra |
 | `designer` | Game Designer | `codex/gpt-6.2-astra` | `medium` | Antigravity Claude Opus 5.5 |
@@ -12,11 +12,11 @@ Los valores de fábrica viven en `.studio/team.yaml` y `.studio/settings.yaml`. 
 | `artist` | Art & Content Director | `codex/gpt-6.2-sol` | `medium` | Antigravity Gemini 4 Carbon |
 | `qa` | QA Engineer & Playtester | `codex/gpt-6.2-sol` | `medium` | Codex GPT-6.2 Sol |
 
-Cada rol conserva su nombre y su archivo de instrucciones `.studio/agents/{role}.md`. Dirección ocupa una instancia de coordinación. Los otros roles se activan bajo demanda y cada uno puede tener de una a tres instancias, sujetas al máximo compartido de tres workers adicionales. El registro de cada rol declara responsabilidades, permisos, herramientas y restricciones. Estas declaraciones guían al coordinador. Los permisos efectivos de ejecución se aplican también en Orca y el proveedor.
+Each role keeps its name and its instruction file at `.studio/agents/{role}.md`. The director occupies one coordinator instance. The other roles start on demand, with one to three instances per role and a shared limit of three additional workers. Each role's configuration specifies its responsibilities, permissions, tools, and restrictions. These settings guide the coordinator. Orca and the provider also enforce runtime permissions.
 
-`provider`, `model` y `effort` son los tres valores efectivos. `preferred.label` es el nombre visible de la preferencia. `fallback` registra el respaldo de Codex para los roles con preferencia por Antigravity. El cambio de proveedor se hace editando los valores efectivos y pasa por la validación previa al lanzamiento.
+The effective settings are `provider`, `model`, and `effort`. The `preferred.label` field is the display name of the preference. The `fallback` field records the Codex fallback for roles that prefer Antigravity. To switch providers, edit the effective settings. The new settings are validated before launch.
 
-Por ejemplo, guarda estos valores en `.studio/local/team.yaml` para subir el esfuerzo del rol de desarrollo.
+To increase the developer's reasoning effort, save this example in `.studio/local/team.yaml`.
 
 ```json
 {
@@ -26,7 +26,7 @@ Por ejemplo, guarda estos valores en `.studio/local/team.yaml` para subir el esf
 
 ## Antigravity
 
-Consulta `orca agent installed --json` y `agy models` en la máquina que ejecutará el worker. Usa el ID exacto que devuelve `agy models`. El siguiente ejemplo configura al rol de arte para un modelo cuyo ID apareció en el catálogo local durante la verificación. Comprueba que esté disponible en tu catálogo antes de usarlo.
+Run `orca agent installed --json` and `agy models` on the machine that will run the worker. Use the exact ID returned by `agy models`. The example below configures the art role with a model ID that appeared in the local catalog during verification. Check that it is available in your catalog before using it.
 
 ```json
 {
@@ -38,9 +38,9 @@ Consulta `orca agent installed --json` y `agy models` en la máquina que ejecuta
 }
 ```
 
-`null` deja que el modelo use su esfuerzo predeterminado. Un esfuerzo explícito requiere que `agy --help` lo anuncie como una opción válida. El catálogo puede cambiar según la cuenta o la instalación.
+Setting effort to `null` uses the model's default. Set an explicit effort only if `agy --help` lists it as a valid option. The catalog can vary by account or installation.
 
-Confirma que Antigravity usa una suscripción autorizada y que el modelo seleccionado está cubierto sin coste adicional. Registra esa confirmación en `.studio/local/settings.yaml`.
+Confirm that Antigravity uses an authorized subscription and that the selected model is covered at no extra cost. Record that confirmation in `.studio/local/settings.yaml`.
 
 ```json
 {
@@ -48,26 +48,26 @@ Confirma que Antigravity usa una suscripción autorizada y que el modelo selecci
 }
 ```
 
-La atestación es local y manual porque la CLI de Antigravity examinada no expone un estado de facturación. Revócala al cambiar de cuenta o si ya no puedes confirmar la cobertura. Codex requiere que `codex login status` indique autenticación de ChatGPT. Las variables de entorno para claves de API o endpoints alternativos desactivan esa comprobación positiva.
+Attestation is local and manual because the Antigravity CLI examined during verification does not report billing status. Revoke it when you switch accounts or can no longer confirm coverage. Codex requires `codex login status` to report ChatGPT authentication. Environment variables for API keys or alternate endpoints prevent that check from passing.
 
-## Ajustes
+## Settings
 
-- `max_workers` permite de uno a tres workers, además de dirección. `max_retries` es el número de reintentos tras el intento inicial. `retry_backoff_seconds` expresa la espera en segundos y `task_timeout_minutes` el plazo en minutos.
-- `git.worker_commits` autoriza commits locales de workers con el permiso de rol correspondiente. `review` configura la revisión de dirección y el paso de QA antes de un lanzamiento.
-- `integrations.orca` e `integrations.github` expresan las integraciones habilitadas. Las acciones externas y destructivas siguen requiriendo aprobación. `git.auto_push`, el permiso de publicación de cada rol y el coste adicional quedan deshabilitados por política.
-- `memory.enabled` activa la memoria local. `memory.scope` admite `studio` y `project`. `autonomy` admite `supervised` y `delegated`, con supervisión como valor inicial.
-- `production.engine` admite el nombre del motor o `null` cuando sigue pendiente. `production.target_platforms` contiene las plataformas preferidas y empieza vacía. `production.asset_policy` admite `original_only` y `original_or_licensed`. Estas preferencias informan el brief de producción.
-- `state_dir` apunta a `.studio/state` y `project_dir` a `studio-project`. Son rutas relativas fijadas por la plantilla. La configuración, sus instrucciones y estas rutas deben quedar dentro de la raíz y sin enlaces simbólicos.
+- `max_workers` allows one to three workers in addition to the director. `max_retries` specifies the number of retries after the initial attempt. `retry_backoff_seconds` specifies the wait in seconds, and `task_timeout_minutes` sets the deadline in minutes.
+- `git.worker_commits` authorizes local commits by workers with the corresponding role permission. `review` configures director review and the QA step before release.
+- `integrations.orca` and `integrations.github` specify which integrations are enabled. External and destructive actions still require approval. Policy disables `git.auto_push`, the publishing permission for every role, and additional spending.
+- `memory.enabled` enables local project records. `memory.scope` accepts `studio` and `project`. `autonomy` accepts `supervised` and `delegated`, with `supervised` as the default.
+- `production.engine` accepts an engine name or `null` if the choice is pending. `production.target_platforms` lists preferred platforms and starts empty. `production.asset_policy` accepts `original_only` and `original_or_licensed`. These preferences inform the production brief.
+- `state_dir` points to `.studio/state` and `project_dir` to `studio-project`. The template fixes these relative paths. The configuration, its instruction files, and both paths must be within the repository root and free of symbolic links.
 
-## Interfaz Python
+## Python interface
 
-El módulo `.studio/scripts/configuration.py` usa la biblioteca estándar de Python 3.10 o posterior.
+The `.studio/scripts/configuration.py` module uses the Python 3.10 or later standard library.
 
-- `load_config(root: Path) -> tuple[dict, dict]` valida los archivos de fábrica y aplica las preferencias locales. Devuelve `(team, settings)` con `team` indexado por rol. `instructions` es una ruta relativa a `root`. Un fallo de esquema, política o ruta produce `ConfigError`, subclase de `ValueError`. La carga funciona sin acceso a los proveedores.
-- `doctor(root: Path) -> dict` devuelve un informe serializable en JSON. Incluye versión, alcance y agentes instalados en Orca, estado de autenticación de Codex, Claude y GitHub, los catálogos disponibles de Codex y Antigravity, y la presencia de herramientas. Consulta `model/list` por stdio si Codex está autenticado mediante ChatGPT y recurre a los IDs y esfuerzos visibles de `models_cache.json` si el servidor local no devuelve catálogo. Las consultas tienen tiempo límite y el informe solo contiene datos seleccionados, sin credenciales, rutas de cuenta ni salida cruda.
-- `validate_launch(root: Path, provider: str, model: str, effort: str | None) -> dict` verifica Orca, el agente, el catálogo y la autenticación o atestación correspondiente. Devuelve `provider`, `model`, `effort`, `auth` y `catalog_source`, o lanza `ConfigError`. El coordinador puede usar ese resultado antes de construir los argumentos de Orca y omitir `--effort` cuando el valor sea `None`. La comprobación realiza consultas de estado y catálogo sin generar contenido.
+- `load_config(root: Path) -> tuple[dict, dict]` validates the defaults and applies local preferences. It returns `(team, settings)`, with `team` keyed by role. `instructions` is a path relative to `root`. A schema, policy, or path error raises `ConfigError`, a subclass of `ValueError`. The loader works without provider access.
+- `doctor(root: Path) -> dict` returns a JSON-serializable report. It includes the Orca version, scope, and installed agents, the authentication status of Codex, Claude, and GitHub, the available Codex and Antigravity catalogs, and which tools are present. It queries `model/list` over stdio if Codex is authenticated through ChatGPT and falls back to the IDs and effort levels in `models_cache.json` if the local server returns no catalog. Queries have time limits and the report includes only selected data, excluding credentials, account paths, and raw output.
+- `validate_launch(root: Path, provider: str, model: str, effort: str | None) -> dict` checks Orca, the agent, the catalog, and the relevant authentication or attestation. It returns `provider`, `model`, `effort`, `auth`, and `catalog_source`, or raises `ConfigError`. The coordinator can use this result to build the Orca arguments and omit `--effort` when the value is `None`. The check queries status and catalogs without generating content.
 
-Pruebas aisladas desde la raíz del repositorio.
+Run the isolated tests from the repository root.
 
 ```sh
 python -B -m unittest discover -s .studio/tests -p test_configuration.py
