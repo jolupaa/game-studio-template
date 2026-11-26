@@ -35,15 +35,16 @@ class ConfigurationTests(unittest.TestCase):
         team, settings = config.load_config(self.root)
         expected = {
             "director": ("Game Director & Executive Producer", "gpt-6.2-astra", "high"),
-            "designer": ("Game Designer", "gpt-6.2-astra", "medium"),
-            "developer": ("Technical Director & Gameplay Developer", "gpt-6.2-sol", "medium"),
-            "artist": ("Art & Content Director", "gpt-6.2-sol", "medium"),
+            "designer": ("Game Designer", "opus", "medium"),
+            "developer": ("Technical Director & Gameplay Developer", "sonnet", "medium"),
+            "artist": ("Art & Content Director", "sonnet", "medium"),
             "qa": ("QA Engineer & Playtester", "gpt-6.2-sol", "medium"),
         }
+        providers = {"director": "codex", "designer": "claude", "developer": "claude", "artist": "claude", "qa": "codex"}
         self.assertEqual(set(team), set(expected))
         for role, record in team.items():
             self.assertEqual((record["name"], record["model"], record["effort"]), expected[role])
-            self.assertEqual(record["provider"], "codex")
+            self.assertEqual(record["provider"], providers[role])
             self.assertEqual(record["instructions"], f".studio/agents/{role}.md")
             self.assertIn("permissions", record)
             self.assertIn("tools", record)
@@ -126,21 +127,40 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(settings["production"]["engine"], "Godot")
         self.assertEqual(settings["production"]["target_platforms"], ["web"])
 
-    def test_antigravity_can_be_selected_with_no_effort(self):
-        self.override("team.yaml", {"artist": {
-            "provider": "antigravity", "model": "gemini-4-hydrogen-medium", "effort": None,
-        }})
+    def test_factory_routes_claude_roles_natively_and_keeps_codex_roles(self):
         team, _ = config.load_config(self.root)
-        self.assertEqual(team["artist"]["model"], "gemini-4-hydrogen-medium")
+        for role in ("designer", "developer", "artist"):
+            with self.subTest(role=role):
+                self.assertEqual(team[role]["preferred"]["provider"], "claude")
+                fallback = team[role]["fallback"]
+                if fallback is not None:
+                    self.assertEqual(fallback["provider"], "codex")
+        for role, model, effort in (("director", "gpt-6.2-astra", "high"), ("qa", "gpt-6.2-sol", "medium")):
+            with self.subTest(role=role):
+                self.assertEqual(team[role]["provider"], "codex")
+                self.assertEqual(team[role]["preferred"]["provider"], "codex")
+                self.assertEqual((team[role]["model"], team[role]["effort"]), (model, effort))
+                self.assertIsNone(team[role]["fallback"])
+        self.assertNotIn("antigravity", json.dumps(team))
+
+    def test_claude_can_be_selected_with_no_effort(self):
+        self.override("team.yaml", {"artist": {"provider": "claude", "model": "opus", "effort": None}})
+        team, _ = config.load_config(self.root)
+        self.assertEqual(team["artist"]["model"], "opus")
         self.assertIsNone(team["artist"]["effort"])
 
-    def test_tracked_settings_cannot_attest_a_local_subscription(self):
-        path = self.studio / "settings.yaml"
-        settings = json.loads(path.read_text(encoding="utf-8"))
-        settings["approval"]["antigravity_subscription_attested"] = True
-        path.write_text(json.dumps(settings), encoding="utf-8")
-        with self.assertRaisesRegex(config.ConfigError, "local/settings.yaml"):
-            config.load_config(self.root)
+    def test_rejects_invalid_claude_targets_and_the_former_google_provider(self):
+        for invalid in (
+            {"artist": {"provider": "claude", "model": "Claude Opus", "effort": "medium"}},
+            {"artist": {"provider": "claude", "model": "sonnet", "effort": "extreme"}},
+            {"artist": {"provider": "antigravity", "model": "gemini-4-hydrogen-medium", "effort": None}},
+            {"artist": {"preferred": {"provider": "antigravity", "label": "Gemini 4 Carbon"}}},
+            {"qa": {"provider": "codex", "model": "gpt-6.2-sol", "effort": None}},
+        ):
+            with self.subTest(invalid=invalid):
+                self.override("team.yaml", invalid)
+                with self.assertRaises(config.ConfigError):
+                    config.load_config(self.root)
 
 
 class DoctorTests(unittest.TestCase):
@@ -171,6 +191,11 @@ class DoctorTests(unittest.TestCase):
         live = patch.object(config, "_codex_app_models", return_value={})
         self.live = live.start()
         self.addCleanup(live.stop)
+        claude_models = patch.object(
+            config, "_claude_models", return_value={"opus": ["medium"], "sonnet": ["medium"]}, create=True,
+        )
+        self.claude_models = claude_models.start()
+        self.addCleanup(claude_models.stop)
 
     @staticmethod
     def which(tool):
@@ -188,7 +213,7 @@ class DoctorTests(unittest.TestCase):
             ),
             ("login", "status"): (0, "Logged in using ChatGPT"),
             ("auth", "status", "--json"): (
-                0, '{"loggedIn":true,"authMethod":"claude.ai","email":"private@example.test"}',
+                0, '{"loggedIn":true,"authMethod":"claude.ai","apiProvider":"firstParty","subscriptionType":"pro","email":"private@example.test"}',
             ),
             ("auth", "status", "--no-refresh"): (0, "private-token"),
         }
@@ -203,8 +228,9 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(report["codex"]["auth"], "chatgpt")
         self.assertEqual(report["codex"]["catalog_source"], "cache")
         self.assertEqual(report["codex"]["models"], {"gpt-6.2-sol": ["medium"]})
-        self.assertFalse(report["antigravity"]["installed"])
+        self.assertNotIn("antigravity", report)
         self.assertEqual(report["claude"]["auth"], "subscription")
+        self.assertEqual(report["claude"]["models"], {"opus": ["medium"], "sonnet": ["medium"]})
         self.assertEqual(report["gh"]["auth"], "authenticated")
         self.assertNotIn("private", json.dumps(report))
         self.assertNotIn(str(self.root), json.dumps(report))
@@ -225,40 +251,78 @@ class DoctorTests(unittest.TestCase):
                 config.validate_launch(self.root, "codex", "gpt-6.2-sol", "medium")
             self.assertNotIn("private-token", str(failure.exception))
         with self.assertRaises(config.ConfigError):
-            config.validate_launch(self.root, "antigravity", "carbon", "medium")
+            config.validate_launch(self.root, "antigravity", "gemini-4-hydrogen-medium", None)
 
-    def test_antigravity_requires_local_attestation_and_a_catalog_id(self):
-        studio = self.root / ".studio"
-        (studio / "local").mkdir(parents=True)
-        shutil.copyfile(STUDIO / "settings.yaml", studio / "settings.yaml")
-        local = studio / "local/settings.yaml"
-
+    def claude_status(self, status):
         def probe(command, root):
-            if command[1:] == ["models"]:
-                return subprocess.CompletedProcess(command, 0, "gemini-4-hydrogen-medium\tGemini 4 Hydrogen (Medium)\n", "")
-            if command[1:] == ["--help"]:
-                return subprocess.CompletedProcess(command, 0, "  --effort  Reasoning effort (low|medium)\n", "")
-            if command[1:] == ["agent", "installed", "--environment", "local", "--json"]:
-                return subprocess.CompletedProcess(command, 0, '{"ok":true,"result":{"agents":[{"id":"antigravity"}]}}', "")
+            if command[1:] == ["auth", "status", "--json"]:
+                return subprocess.CompletedProcess(command, 0, json.dumps(status), "")
             return self.probe(command, root)
+        return patch.object(config, "_run", side_effect=probe)
 
-        with (
-            patch.object(config.shutil, "which", side_effect=lambda tool: f"/tools/{tool}"),
-            patch.object(config, "_run", side_effect=probe),
+    def test_claude_launch_checks_subscription_catalog_and_effort(self):
+        result = config.validate_launch(self.root, "claude", "opus", "medium")
+        self.assertEqual(result["provider"], "claude")
+        self.assertEqual(result["auth"], "subscription")
+        self.assertEqual(result["catalog_source"], "claude initialize")
+        self.assertEqual((result["model"], result["effort"]), ("opus", "medium"))
+        self.assertEqual(config.validate_launch(self.root, "claude", "sonnet", "medium")["model"], "sonnet")
+        self.assertTrue(self.claude_models.called)
+
+    def test_claude_launch_permits_null_effort(self):
+        result = config.validate_launch(self.root, "claude", "sonnet", None)
+        self.assertIsNone(result["effort"])
+        self.assertEqual(result["auth"], "subscription")
+
+    def test_claude_launch_rejects_absent_model_and_unadvertised_effort(self):
+        with self.assertRaises(config.ConfigError):
+            config.validate_launch(self.root, "claude", "haiku", "medium")
+        with self.assertRaises(config.ConfigError):
+            config.validate_launch(self.root, "claude", "opus", "max")
+        self.claude_models.return_value = {}
+        with self.assertRaises(config.ConfigError):
+            config.validate_launch(self.root, "claude", "opus", "medium")
+
+    def test_claude_launch_rejects_api_key_environment(self):
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "private-token"}):
+            self.assertNotEqual(config.doctor(self.root)["claude"]["auth"], "subscription")
+            with self.assertRaises(config.ConfigError) as failure:
+                config.validate_launch(self.root, "claude", "opus", "medium")
+            self.assertNotIn("private-token", str(failure.exception))
+
+    def test_claude_launch_accepts_paid_subscriptions(self):
+        signed_in = {"loggedIn": True, "authMethod": "claude.ai", "apiProvider": "firstParty"}
+        for plan in ("pro", "max", "team", "enterprise"):
+            with self.subTest(plan=plan), self.claude_status({**signed_in, "subscriptionType": plan}):
+                self.assertEqual(config.doctor(self.root)["claude"]["auth"], "subscription")
+                self.assertEqual(config.validate_launch(self.root, "claude", "opus", "medium")["auth"], "subscription")
+
+    def test_claude_launch_rejects_wrong_provider_or_auth(self):
+        signed_in = {"loggedIn": True, "authMethod": "claude.ai", "apiProvider": "firstParty", "subscriptionType": "pro"}
+        for status in (
+            {**signed_in, "subscriptionType": "free"},
+            {**signed_in, "subscriptionType": "unknown"},
+            {key: value for key, value in signed_in.items() if key != "subscriptionType"},
+            {**signed_in, "apiProvider": "bedrock"},
+            {**signed_in, "apiProvider": "vertex"},
+            {key: value for key, value in signed_in.items() if key != "apiProvider"},
+            {**signed_in, "authMethod": "api_key"},
+            {**signed_in, "loggedIn": False},
         ):
-            with self.assertRaisesRegex(config.ConfigError, "atestación"):
-                config.validate_launch(self.root, "antigravity", "gemini-4-hydrogen-medium", None)
-            local.write_text('{"approval":{"antigravity_subscription_attested":true}}', encoding="utf-8")
-            with self.assertRaisesRegex(config.ConfigError, "catálogo"):
-                config.validate_launch(self.root, "antigravity", "gemini-4-carbon", None)
-            result = config.validate_launch(self.root, "antigravity", "gemini-4-hydrogen-medium", None)
-            self.assertEqual(result["catalog_source"], "agy models")
-            self.assertEqual(result["auth"], "locally_attested")
-            self.assertIsNone(result["effort"])
-            result = config.validate_launch(self.root, "antigravity", "gemini-4-hydrogen-medium", "medium")
-            self.assertEqual(result["effort"], "medium")
-            with self.assertRaisesRegex(config.ConfigError, "no anuncia el esfuerzo"):
-                config.validate_launch(self.root, "antigravity", "gemini-4-hydrogen-medium", "max")
+            with self.subTest(status=status), self.claude_status(status):
+                self.assertNotEqual(config.doctor(self.root)["claude"]["auth"], "subscription")
+                with self.assertRaises(config.ConfigError):
+                    config.validate_launch(self.root, "claude", "opus", "medium")
+
+    def test_claude_launch_requires_the_orca_agent(self):
+        def probe(command, root):
+            if command[1:] == ["agent", "installed", "--environment", "local", "--json"]:
+                return subprocess.CompletedProcess(command, 0, '{"ok":true,"result":{"agents":[{"id":"codex"}]}}', "")
+            return self.probe(command, root)
+        with patch.object(config, "_run", side_effect=probe):
+            with self.assertRaises(config.ConfigError):
+                config.validate_launch(self.root, "claude", "opus", "medium")
+            self.assertEqual(config.validate_launch(self.root, "codex", "gpt-6.2-sol", "medium")["auth"], "chatgpt")
 
 
 if __name__ == "__main__":
