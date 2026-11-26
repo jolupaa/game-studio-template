@@ -291,7 +291,7 @@ def _array(value):
     return value if isinstance(value, list) else []
 
 
-def _orca(root):
+def orca_binary():
     # Bare "orca" on Linux can name the GNOME screen reader.
     command = os.environ.get("ORCA_CLI_COMMAND")
     if not command:
@@ -299,18 +299,22 @@ def _orca(root):
             command = "orca-dev"
         else:
             command = "orca-ide" if sys.platform.startswith("linux") else "orca"
-    binary = shutil.which(command)
+    return shutil.which(command)
+
+
+def _orca(root):
+    binary = orca_binary()
     version = _run([binary, "--version"], root)
     match = ORCA_VERSION.fullmatch(version.stdout.strip()) if version and not version.returncode else None
-    status = _object(_result_json(_run([binary, "status", "--json"], root)))
+    status = _object(_result_json(_run([binary, "status", "--environment", "local", "--json"], root)))
     result = _object(status.get("result"))
-    installed = _object(_result_json(_run([binary, "agent", "installed", "--json"], root)))
+    installed = _object(_result_json(_run([binary, "agent", "installed", "--environment", "local", "--json"], root)))
     agents = _array(_object(installed.get("result")).get("agents")) if installed.get("ok") is True else []
     identifiers = (_object(agent).get("id") for agent in agents)
     return {
         "installed": binary is not None,
         "version": match.group(1) if match else None,
-        "reachable": status.get("ok") is True and _object(result.get("app")).get("running") is True,
+        "reachable": status.get("ok") is True and _object(result.get("runtime")).get("reachable") is True,
         "agents": sorted({item for item in identifiers if isinstance(item, str) and ORCA_AGENT_ID.fullmatch(item)}),
     }
 

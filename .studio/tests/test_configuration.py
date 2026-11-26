@@ -182,8 +182,8 @@ class DoctorTests(unittest.TestCase):
             return None
         responses = {
             ("--version",): (0, "1.4.277"),
-            ("status", "--json"): (0, '{"ok":true,"result":{"app":{"running":true},"caller":"private-token"}}'),
-            ("agent", "installed", "--json"): (
+            ("status", "--environment", "local", "--json"): (0, '{"ok":true,"result":{"runtime":{"reachable":true},"caller":"private-token"}}'),
+            ("agent", "installed", "--environment", "local", "--json"): (
                 0, '{"ok":true,"result":{"agents":[{"id":"codex"},{"id":"claude","name":"private-token"}]}}',
             ),
             ("login", "status"): (0, "Logged in using ChatGPT"),
@@ -238,7 +238,7 @@ class DoctorTests(unittest.TestCase):
                 return subprocess.CompletedProcess(command, 0, "gemini-4-hydrogen-medium\tGemini 4 Hydrogen (Medium)\n", "")
             if command[1:] == ["--help"]:
                 return subprocess.CompletedProcess(command, 0, "  --effort  Reasoning effort (low|medium)\n", "")
-            if command[1:] == ["agent", "installed", "--json"]:
+            if command[1:] == ["agent", "installed", "--environment", "local", "--json"]:
                 return subprocess.CompletedProcess(command, 0, '{"ok":true,"result":{"agents":[{"id":"antigravity"}]}}', "")
             return self.probe(command, root)
 

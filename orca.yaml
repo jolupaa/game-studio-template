@@ -1,0 +1,11 @@
+{
+  "scripts": {
+    "setup": "python .studio/scripts/studio.py validate"
+  },
+  "setupAgentStartupPolicy": "wait-for-setup",
+  "defaultTabs": [
+    {
+      "title": "Estudio"
+    }
+  ]
+}

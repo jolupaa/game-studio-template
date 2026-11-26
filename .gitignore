@@ -1,0 +1,4 @@
+/.studio/local/
+/.studio/state/
+__pycache__/
+*.py[cod]
