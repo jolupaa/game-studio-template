@@ -4,7 +4,7 @@ This template lets you run game development projects from a single chat. The **G
 
 ## Start your first project
 
-You need Git, Python 3.10 or later, the Orca app and CLI, and an authenticated subscription that covers the configured models. Use `python3` or `py -3` if that is the interpreter command on your machine. The hook in `orca.yaml` uses `python`.
+You need Git, Python 3.10 or later, the Orca app and CLI, Codex signed in with ChatGPT, and Claude Code signed in with a claude.ai subscription. Both subscriptions must cover the configured models. Use `python3` or `py -3` if that is the interpreter command on your machine. The hook in `orca.yaml` uses `python`.
 
 Run these commands from the template checkout.
 
@@ -32,15 +32,15 @@ Each operation previews its plan and checks for conflicts. The manifest records 
 
 ## Default team
 
-| Role | Preferred model | Default effective model |
-|---|---|---|
-| Direction and production | Codex · GPT-6.2 Astra | `gpt-6.2-astra`, high |
-| Design | Antigravity · Claude Opus 5.5 | `gpt-6.2-astra`, medium |
-| Technical direction and gameplay | Antigravity · Claude Sonnet 5.5 | `gpt-6.2-sol`, medium |
-| Art direction and content | Antigravity · Gemini 4 Carbon | `gpt-6.2-sol`, medium |
-| QA and playtesting | Codex · GPT-6.2 Sol | `gpt-6.2-sol`, medium |
+| Role | Provider (Orca ID) | Model | Effort |
+|---|---|---|---|
+| Direction and production | Codex (`codex`) | `gpt-6.2-astra` | `high` |
+| Design | Claude Code (`claude`) | `opus` (Opus 5.5) | `medium` |
+| Technical direction and gameplay | Claude Code (`claude`) | `sonnet` (Sonnet 5.5) | `medium` |
+| Art direction and content | Claude Code (`claude`) | `sonnet` (Sonnet 5.5) | `medium` |
+| QA and playtesting | Codex (`codex`) | `gpt-6.2-sol` | `medium` |
 
-All five roles use Codex by default. Check your account's model catalog with `doctor`. To change a model, edit `.studio/local/team.yaml` and run `validate --online`. For a temporary specialty, the director adds an identity, responsibility, and completion condition to the task. Each instance counts toward the shared limit of three workers. [Customization](docs/CUSTOMIZATION.md) · [Delegation](.studio/protocols/delegation.md)
+Each provider uses its own native sign-in. Check your account's model catalogs with `doctor`. To change a model, edit `.studio/local/team.yaml` and run `validate --online`. The design, development, and art roles record a Codex fallback that you apply manually in the same file. The studio does not switch providers on its own. For a temporary specialty, the director adds an identity, responsibility, and completion condition to the task. Each instance counts toward the shared limit of three workers. [Customization](docs/CUSTOMIZATION.md) · [Delegation](.studio/protocols/delegation.md)
 
 ## Repository layout and commands
 

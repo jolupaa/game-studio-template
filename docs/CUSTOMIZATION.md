@@ -4,19 +4,23 @@ The defaults are in `.studio/team.yaml` and `.studio/settings.yaml`. Use `.studi
 
 ## Team
 
-| Role | Role title | Effective provider and model | Effort | Preference |
+| Role | Role title | Effective provider and model | Effort | Manual Codex fallback |
 | --- | --- | --- | --- | --- |
-| `director` | Game Director & Executive Producer | `codex/gpt-6.2-astra` | `high` | Codex GPT-6.2 Astra |
-| `designer` | Game Designer | `codex/gpt-6.2-astra` | `medium` | Antigravity Claude Opus 5.5 |
-| `developer` | Technical Director & Gameplay Developer | `codex/gpt-6.2-sol` | `medium` | Antigravity Claude Sonnet 5.5 |
-| `artist` | Art & Content Director | `codex/gpt-6.2-sol` | `medium` | Antigravity Gemini 4 Carbon |
-| `qa` | QA Engineer & Playtester | `codex/gpt-6.2-sol` | `medium` | Codex GPT-6.2 Sol |
+| `director` | Game Director & Executive Producer | `codex/gpt-6.2-astra` | `high` | None |
+| `designer` | Game Designer | `claude/opus` | `medium` | `gpt-6.2-astra`, `medium` |
+| `developer` | Technical Director & Gameplay Developer | `claude/sonnet` | `medium` | `gpt-6.2-sol`, `medium` |
+| `artist` | Art & Content Director | `claude/sonnet` | `medium` | `gpt-6.2-sol`, `medium` |
+| `qa` | QA Engineer & Playtester | `codex/gpt-6.2-sol` | `medium` | None |
+
+`claude` is the Orca provider ID for Claude Code. `opus` and `sonnet` are Claude Code model aliases, listed as Opus 5.5 and Sonnet 5.5 when checked with Claude Code 2.1.332. The model an alias resolves to can change with Claude Code releases and by account.
 
 Each role keeps its name and its instruction file at `.studio/agents/{role}.md`. The director occupies one coordinator instance. The other roles start on demand. The default shared limit is three additional workers. Each role also has its own instance limit, responsibilities, permissions, tools, and restrictions. These settings guide the coordinator. Runtime access depends on Orca and the provider.
 
-The effective settings are `provider`, `model`, and `effort`. The `preferred.label` field is the display name of the preference. The `fallback` field records the Codex fallback for roles that prefer Antigravity. To switch providers, edit the effective settings. The new settings are validated before launch.
+The effective settings are `provider`, `model`, and `effort`. The `preferred.label` field is the display name of the preference. The `fallback` field records a Codex target for the roles that use Claude Code. The new settings are validated before launch.
 
-To increase the developer's reasoning effort, save this example in `.studio/local/team.yaml`.
+## Local overrides
+
+Put machine-specific changes in `.studio/local/team.yaml`. Include only the roles and keys you want to change. Git ignores this directory. For example, this raises the developer's reasoning effort.
 
 ```json
 {
@@ -24,31 +28,24 @@ To increase the developer's reasoning effort, save this example in `.studio/loca
 }
 ```
 
-## Antigravity
-
-Run `orca agent installed --json` and `agy models` on the machine that will run the worker. Use the exact ID returned by `agy models`. The example below configures the art role with a model ID that appeared in the local catalog during verification. Check that it is available in your catalog before using it.
+The fallback is manual. If Claude Code is unavailable or its subscription limit is reached, the studio does not switch providers on its own. Copy the role's fallback into its effective settings, changing `provider`, `model`, and `effort` together.
 
 ```json
 {
-  "artist": {
-    "provider": "antigravity",
-    "model": "gemini-4-hydrogen-medium",
-    "effort": null
-  }
+  "designer": {"provider": "codex", "model": "gpt-6.2-astra", "effort": "medium"}
 }
 ```
 
-Setting effort to `null` uses the model's default. Set an explicit effort only if `agy --help` lists it as a valid option. The catalog can vary by account or installation.
+Run `python .studio/scripts/studio.py validate --online` after any change. Remove the override to return to the defaults.
 
-Confirm that Antigravity uses an authorized subscription and that the selected model is covered at no extra cost. Record that confirmation in `.studio/local/settings.yaml`.
+## Native authentication
 
-```json
-{
-  "approval": {"antigravity_subscription_attested": true}
-}
-```
+Each provider uses the sign-in stored by its own CLI on the machine that runs the worker. Do not put credentials or tokens in studio files.
 
-Attestation is local and manual because the Antigravity CLI examined during verification does not report billing status. Revoke it when you switch accounts or can no longer confirm coverage. Codex requires `codex login status` to report ChatGPT authentication. Environment variables for API keys or alternate endpoints prevent that check from passing.
+- **Codex.** Run `codex login` and check with `codex login status`, which must report ChatGPT authentication. Environment variables for API keys or alternate endpoints prevent that check from passing.
+- **Claude Code.** Run `claude auth login` and check with `claude auth status --json`. A claude.ai subscription sign-in reports `loggedIn: true`, `authMethod: "claude.ai"`, and `apiProvider: "firstParty"`. API keys, alternate endpoints, and third-party cloud providers can change how usage is billed, so remove those variables from the worker's environment.
+
+`doctor` reads Claude Code's model catalog from the `models` list in the response to its `initialize` control request. This probe sends no prompt and runs no generation. It shows which aliases the installed CLI offers, but not how much subscription quota remains. Run `orca agent installed --json` to check that Orca lists `claude` and `codex`.
 
 ## Settings
 
@@ -64,8 +61,8 @@ Attestation is local and manual because the Antigravity CLI examined during veri
 The `.studio/scripts/configuration.py` module uses the Python 3.10 or later standard library.
 
 - `load_config(root: Path) -> tuple[dict, dict]` validates the defaults and applies local preferences. It returns `(team, settings)`, with `team` keyed by role. `instructions` is a path relative to `root`. A schema, policy, or path error raises `ConfigError`, a subclass of `ValueError`. The loader works without provider access.
-- `doctor(root: Path) -> dict` returns a JSON-serializable report. It includes the Orca version, scope, and installed agents, the authentication status of Codex, Claude, and GitHub, the available Codex and Antigravity catalogs, and which tools are present. It queries `model/list` over stdio if Codex is authenticated through ChatGPT and falls back to the IDs and effort levels in `models_cache.json` if the local server returns no catalog. Queries have time limits and the report includes only selected data, excluding credentials, account paths, and raw output.
-- `validate_launch(root: Path, provider: str, model: str, effort: str | None) -> dict` checks Orca, the agent, the catalog, and the relevant authentication or attestation. It returns `provider`, `model`, `effort`, `auth`, and `catalog_source`, or raises `ConfigError`. The coordinator can use this result to build the Orca arguments and omit `--effort` when the value is `None`. The check queries status and catalogs without generating content.
+- `doctor(root: Path) -> dict` returns a JSON-serializable report. It includes the Orca version, scope, and installed agents, the authentication status of Codex, Claude, and GitHub, the available Codex and Claude Code catalogs, and which tools are present. For Claude Code it uses the `initialize` control request described above, without a generation. It queries `model/list` over stdio if Codex is authenticated through ChatGPT and falls back to the IDs and effort levels in `models_cache.json` if the local server returns no catalog. Queries have time limits and the report includes only selected data, excluding credentials, account paths, and raw output.
+- `validate_launch(root: Path, provider: str, model: str, effort: str | None) -> dict` checks Orca, the agent, the provider's catalog, and its native authentication. The `provider` is `codex` or `claude`. It returns `provider`, `model`, `effort`, `auth`, and `catalog_source`, or raises `ConfigError`. The coordinator can use this result to build the Orca arguments and omit `--effort` when the value is `None`. The check queries status and catalogs without generating content.
 
 Run the isolated tests from the repository root.
 
