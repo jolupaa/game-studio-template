@@ -161,7 +161,7 @@ def _validate_team(root, team):
         if not isinstance(preferred["label"], str) or not preferred["label"].strip():
             raise ConfigError(f"{location}.preferred.label: se esperaba una etiqueta no vacía")
         fallback = record["fallback"]
-        if fallback is not None or preferred["provider"] != record["provider"]:
+        if fallback is not None:
             _keys(fallback, TARGET_KEYS, f"{location}.fallback")
             _target(fallback["provider"], fallback["model"], fallback["effort"], f"{location}.fallback")
             if fallback["provider"] != "codex":

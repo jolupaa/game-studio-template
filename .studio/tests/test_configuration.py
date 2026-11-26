@@ -149,6 +149,14 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(team["artist"]["model"], "opus")
         self.assertIsNone(team["artist"]["effort"])
 
+    def test_each_role_can_switch_to_either_provider_without_editing_preferences(self):
+        for provider, model in (("claude", "sonnet"), ("codex", "gpt-6.2-sol")):
+            target = {"provider": provider, "model": model, "effort": "medium"}
+            self.override("team.yaml", {role: target for role in config.ROLE_NAMES})
+            team, _ = config.load_config(self.root)
+            for entry in team.values():
+                self.assertEqual({key: entry[key] for key in target}, target)
+
     def test_rejects_invalid_claude_targets_and_unknown_providers(self):
         for invalid in (
             {"artist": {"provider": "claude", "model": "Claude Opus", "effort": "medium"}},
