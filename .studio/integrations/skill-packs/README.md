@@ -12,7 +12,7 @@ Each installed skill also gets `PROVENANCE.md`, `UPSTREAM-LICENSE.txt` and, for 
 
 ## Existing skills win
 
-A skill is skipped for a client when that client's skills folder already holds an entry with the same ID, or a skill that declares that ID as its `name`. The planner never merges files into an existing skill. It also skips a client folder that is a symbolic link or not a directory. To take a newer upstream version, delete the installed folder and plan again.
+A skill is skipped for a client when that client's skills folder already holds an entry with the same ID, or a skill that declares that ID as its `name`. The planner never merges files into an existing skill. A symbolic link in a project skills folder takes its own name, and the planner does not follow it. It reads `SKILL.md` descriptors only when they are regular files, and reads at most 64 KiB of each. It also skips a client folder that is a symbolic link or not a directory. To take a newer upstream version, delete the installed folder and plan again.
 
 ## Packs
 

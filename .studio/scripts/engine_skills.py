@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import stat
 
 PACKS_PATH = ".studio/integrations/skill-packs"
 MANIFEST = f"{PACKS_PATH}/packs.json"
@@ -189,10 +190,37 @@ def _client_dir(root: Path, client: str) -> Path | None:
     return current
 
 
-def existing_skill_ids(directory: Path, *, installed_only: bool = False) -> set[str]:
+FRONTMATTER_LIMIT = 64 * 1024
+
+
+def read_descriptor(path: Path, *, follow_links: bool) -> bytes | None:
+    """Lee como mucho el inicio de un SKILL.md regular; ignora FIFOs, dispositivos y enlaces."""
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+    if not follow_links:
+        flags |= getattr(os, "O_NOFOLLOW", 0)
+    try:
+        info = os.stat(path) if follow_links else os.lstat(path)
+        if not stat.S_ISREG(info.st_mode):
+            return None
+        descriptor = os.open(path, flags)
+    except OSError:
+        return None
+    try:
+        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+            return None
+        return os.read(descriptor, FRONTMATTER_LIMIT)
+    except OSError:
+        return None
+    finally:
+        os.close(descriptor)
+
+
+def existing_skill_ids(directory: Path, *, installed_only: bool = False, follow_links: bool = False) -> set[str]:
     """IDs ocupados en un directorio de skills: nombres de entrada y nombres declarados.
 
-    Con ``installed_only`` solo cuentan las entradas que contienen un SKILL.md.
+    Sin ``follow_links`` un enlace ocupa su nombre pero no se lee su destino, así que
+    nada fuera del checkout se abre. Con ``installed_only`` solo cuentan las entradas
+    que contienen un SKILL.md regular.
     """
     taken: set[str] = set()
     try:
@@ -203,8 +231,13 @@ def existing_skill_ids(directory: Path, *, installed_only: bool = False) -> set[
         if not installed_only:
             taken.add(entry.name.casefold())
         try:
-            text = Path(entry.path, "SKILL.md").read_bytes()
+            is_dir = entry.is_dir(follow_symlinks=follow_links)
         except OSError:
+            continue
+        if not is_dir:
+            continue
+        text = read_descriptor(Path(entry.path, "SKILL.md"), follow_links=follow_links)
+        if text is None:
             continue
         taken.add(entry.name.casefold())
         name = frontmatter_name(text)
@@ -270,5 +303,5 @@ def local_role_skills(
     """
     present: set[str] = set()
     for directory in skill_roots:
-        present |= existing_skill_ids(Path(directory).expanduser(), installed_only=True)
+        present |= existing_skill_ids(Path(directory).expanduser(), installed_only=True, follow_links=True)
     return {role: tuple(i for i in ids if i.casefold() in present) for role, ids in roles.items()}

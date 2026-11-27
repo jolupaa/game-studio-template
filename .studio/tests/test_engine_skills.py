@@ -191,6 +191,45 @@ class EngineSkillTests(unittest.TestCase):
         self.write(".agents", "not a directory")
         self.assertEqual(engine_skills.plan_skills(self.root), {})
 
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "requires FIFOs")
+    def test_nonregular_descriptors_are_not_read(self):
+        (self.root / ".claude/skills/rpg").mkdir(parents=True)
+        os.mkfifo(self.root / ".claude/skills/rpg/SKILL.md")
+        os.mkfifo(self.root / ".claude/skills/puzzle")
+        taken = engine_skills.existing_skill_ids(self.root / ".claude/skills")
+        self.assertEqual(taken, {"rpg", "puzzle"})
+        self.assertEqual(engine_skills.existing_skill_ids(self.root / ".claude/skills", installed_only=True), set())
+
+    def test_linked_project_skills_occupy_their_name_only(self):
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        target = Path(outside.name) / "elsewhere"
+        target.mkdir()
+        (target / "SKILL.md").write_text("---\nname: unity-mcp-orchestrator\ndescription: x\n---\n", encoding="utf-8")
+        (self.root / ".agents/skills").mkdir(parents=True)
+        (self.root / ".agents/skills/godot-gdscript").symlink_to(target, target_is_directory=True)
+        self.write(".agents/skills/rpg/SKILL.md", "")
+        (self.root / ".agents/skills/rpg/SKILL.md").unlink()
+        (self.root / ".agents/skills/rpg/SKILL.md").symlink_to(target / "SKILL.md")
+        taken = engine_skills.existing_skill_ids(self.root / ".agents/skills")
+        self.assertEqual(taken, {"godot-gdscript", "rpg"})
+        files = engine_skills.plan_skills(self.root)
+        self.assertFalse(any(p.startswith(".agents/skills/godot-gdscript/") for p in files))
+        self.assertIn(".agents/skills/unity-mcp-orchestrator/SKILL.md", files)
+
+    def test_descriptor_reads_are_bounded(self):
+        self.write(".claude/skills/big/SKILL.md", "---\nname: rpg\n" + "x" * (engine_skills.FRONTMATTER_LIMIT * 2))
+        self.assertIn("rpg", engine_skills.existing_skill_ids(self.root / ".claude/skills"))
+        text = engine_skills.read_descriptor(self.root / ".claude/skills/big/SKILL.md", follow_links=False)
+        self.assertEqual(len(text), engine_skills.FRONTMATTER_LIMIT)
+
+    def test_local_role_skills_follow_linked_user_skills(self):
+        self.write("agents/blender-rules/SKILL.md", "---\nname: blender-rules\ndescription: x\n---\n")
+        (self.root / "claude").mkdir()
+        (self.root / "claude/blender-rules").symlink_to(self.root / "agents/blender-rules", target_is_directory=True)
+        found = engine_skills.local_role_skills([self.root / "claude"])
+        self.assertEqual(found["artist"], ("blender-rules",))
+
     def test_local_role_skills_only_reports_installed_ids(self):
         home_claude = self.root / "claude"
         shared = self.root / "agents"
