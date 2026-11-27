@@ -18,6 +18,8 @@ class DistributionTest(unittest.TestCase):
                         *args], cwd=cwd, check=True, capture_output=True)
 
     def cli(self, checkout, *args):
+        if args[0] in {"install", "init", "update"}:
+            args = (*args, "--skip-downloads")
         return subprocess.run([sys.executable, "-B", str(checkout / ".studio/scripts/studio.py"), *args],
                               cwd=checkout, check=True, capture_output=True, text=True).stdout
 
@@ -34,8 +36,20 @@ class DistributionTest(unittest.TestCase):
             self.git(host, "commit", "-qm", "Seed the existing project")
             self.cli(ROOT, "install", host)
             self.assertFalse((host / ".studio").exists())
+            self.assertFalse((host / ".mcp.json").exists())
             self.cli(ROOT, "install", host, "--apply")
-            self.assertEqual(len(json.loads(self.cli(host, "validate"))["roles"]), 5)
+            config = json.loads(self.cli(host, "validate"))
+            self.assertEqual(len(config["roles"]), 5)
+            self.assertEqual(len({tuple(skills) for skills in config["role_skills"].values()}), 5)
+            for role, skills in config["role_skills"].items():
+                self.assertTrue(skills, role)
+                bundled = [s for s in skills if (host / ".claude/skills" / s / "SKILL.md").is_file()]
+                self.assertTrue(bundled, role)
+                for skill in bundled:
+                    self.assertTrue((host / ".agents/skills" / skill / "SKILL.md").is_file(), skill)
+            self.assertEqual(set(json.loads((host / ".mcp.json").read_bytes())["mcpServers"]),
+                             {"blender", "UnityMCP", "unreal-mcp", "godot"})
+            self.assertIn("[mcp_servers.unityMCP]", (host / ".codex/config.toml").read_text())
             self.assertIn("Godot", (host / "studio-project/status.md").read_text())
             memory = host / "studio-project/brief.md"
             memory.write_text("Project-owned brief\n")

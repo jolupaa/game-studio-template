@@ -386,6 +386,20 @@ def apply_plan(root: Path, changes: list[Change], new_repo: bool) -> None:
     pending.rmdir()
 
 
+def print_changes(changes: list[Change]) -> None:
+    bulk = {prefix: 0 for prefix in (".studio/integrations/skill-packs/", ".claude/skills/", ".agents/skills/")}
+    for change in changes:
+        group = next((prefix for prefix in bulk if change.name.startswith(prefix)), None)
+        if group:
+            bulk[group] += 1
+        else:
+            action = "Retirar" if change.after is None else "Crear" if change.before is None else "Actualizar"
+            print(f"{action} {change.name}")
+    for prefix, count in bulk.items():
+        if count:
+            print(f"{prefix}: {count} skill files to install or update")
+
+
 def run(args: argparse.Namespace) -> int:
     try:
         target = Path(args.target).expanduser() if args.target is not None else Path.cwd()
@@ -425,37 +439,51 @@ def run(args: argparse.Namespace) -> int:
             for name in tracked for local in LOCAL
         ):
             raise LifecycleError("El índice de Git ya contiene archivos de .studio/local o .studio/state.")
-        if marker is not None and args.operation != "update":
-            read_manifest(marker)
+        tools = args.engine_tools
+        repair = marker is not None and args.operation != "update"
+        if repair:
+            installed_version, _ = read_manifest(marker)
             if not local_state_ignored(root):
                 raise LifecycleError("Git debe ignorar .studio/local/ y .studio/state/. Revisa las exclusiones.")
-            print(f"El destino ya está inicializado. Usa update para actualizarlo: {root}")
-            return 0
-        version, files = distribution()
+            if root == SOURCE or tools is None:
+                version, files = installed_version, None
+            else:
+                version, files = distribution()
+            if version != installed_version:
+                raise LifecycleError("This game uses a different studio version. Run update from the template.")
+            changes, messages = [], [f"Studio {version} is already installed."]
+        else:
+            version, files = distribution()
         engine = detect_engine(root, tracked)
-        changes, messages = plan_files(root, version, files, marker, engine, tracked)
+        if not repair:
+            changes, messages = plan_files(root, version, files, marker, engine, tracked)
+        if tools is not None:
+            additions = tools.plan(root, files)
+            # The manifest is the final write and triggers Git initialization.
+            index = len(changes) - 1 if changes and changes[-1].name == MANIFEST else len(changes)
+            changes[index:index] = additions
         print(f"{'Aplicar' if args.apply else 'Vista previa'} {args.operation} {version} en {root}")
         print(f"Motor detectado: {engine}")
         if not existing:
             print("Inicializar repositorio Git")
         for message in messages:
             print(message)
-        for change in changes:
-            action = "Retirar" if change.after is None else "Crear" if change.before is None else "Actualizar"
-            print(f"{action} {change.name}")
+        print_changes(changes)
         if not changes:
             print("Sin cambios")
         if args.apply and changes:
             apply_plan(root, changes, not existing)
         elif not changes and not local_state_ignored(root):
             raise LifecycleError("Git debe ignorar .studio/local/ y .studio/state/. Revisa las exclusiones.")
+        if tools is not None:
+            tools.runtime(root, args, apply=args.apply)
         return 0
-    except (OSError, ValueError, LifecycleError) as error:
+    except (OSError, ValueError, RuntimeError, LifecycleError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
 
 
-def register(subparsers) -> None:
+def register(subparsers, *, engine_tools=None) -> None:
     """Registra los subcomandos del ciclo de vida en la CLI principal."""
     for operation, description in (
         ("init", "Inicializa un juego nuevo o un clon de la plantilla"),
@@ -468,4 +496,6 @@ def register(subparsers) -> None:
         else:
             parser.add_argument("target", metavar="DESTINO", help="Raíz del repositorio del juego")
         parser.add_argument("--apply", action="store_true", help="Escribe los cambios de la vista previa")
-        parser.set_defaults(handler=run, operation=operation)
+        if engine_tools is not None:
+            engine_tools.options(parser)
+        parser.set_defaults(handler=run, operation=operation, engine_tools=engine_tools)

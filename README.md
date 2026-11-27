@@ -9,14 +9,13 @@ You need Git, Python 3.10 or later, and the Orca app and CLI. The default team u
 Run these commands from the template checkout.
 
 ```sh
-python .studio/scripts/studio.py setup
 python .studio/scripts/studio.py init ../my-game
 python .studio/scripts/studio.py init ../my-game --apply
 ```
 
 Review and commit the installation from the new repository. If you used **Use this template** on GitHub and are already in a clone of your new game repository, run `init . --apply` there.
 
-Open the game repository as a project in Orca. Choose your team's models as described below or keep the defaults. From the game repository, run `python .studio/scripts/studio.py validate --online`, then `python .studio/scripts/studio.py start`. Describe the game to the director.
+Open the game repository as a project in Orca. Run `python .studio/scripts/studio.py setup --skip-downloads` there to install Orca's bundled coordination skills. Choose your team's models as described below or keep the defaults. Run `python .studio/scripts/studio.py validate --online`, then `python .studio/scripts/studio.py start`. Describe the game to the director.
 
 ## Install in an existing project or update the studio
 
@@ -30,6 +29,21 @@ python .studio/scripts/studio.py update ../existing-game --apply
 ```
 
 Each operation previews its plan and checks for conflicts. The manifest records the installed version and the files the template manages. Existing instructions and Orca configuration belong to the project. Review both when you add the studio. [Installation](docs/INSTALLATION.md) · [Updating](docs/UPDATING.md)
+
+### Engine tools and agent skills
+
+`init --apply`, `install --apply`, and `update --apply` install engine skills for both clients and register all four MCP servers in the game repository. Claude Code reads `.claude/skills/` and `.mcp.json`. Codex reads `.agents/skills/` and `.codex/config.toml`. Commit the generated project files so Orca's worker worktrees inherit them.
+
+| Engine | What the installer prepares |
+|---|---|
+| Blender | The `mcp-for-blender` server and its matching add-on. Add `--blender-user-addon` to install the add-on in your Blender profile, then enable it in Blender. |
+| Unity | MCP for Unity by CoplayDev. In a Unity project, the installer adds the editor package to the project manifest. Start its HTTP server from Unity. |
+| Unreal Engine | Epic's native Model Context Protocol server. In a compatible project the installer enables the engine plugins. Start the server in Unreal Editor. |
+| Godot | Coding-Solo's local MCP server and Godot 4 skills for GDScript, scenes, shaders and headless testing. The MCP is community-maintained. Install Godot to run engine tools. |
+
+Install Node.js with npm and the `uv` toolchain (including `uvx`) for runtime downloads. For an offline installation, add `--skip-downloads` to the command. The bundled skills, client configuration, and applicable editor project files are installed offline. Run `python .studio/scripts/studio.py setup` in the game checkout when you are ready to fetch the runtimes. [Engine requirements and activation](docs/ENGINE_TOOLS.md)
+
+Each launch includes the skills assigned to that role. Direction uses planning and prototyping skills, design uses mechanics and level design, development uses engine programming, art uses Blender and shaders, and QA uses testing and build tools. Run `python .studio/scripts/studio.py validate` to see the IDs under `role_skills`. [Customize a role's skills](docs/CUSTOMIZATION.md#role-skills)
 
 ## Default team
 

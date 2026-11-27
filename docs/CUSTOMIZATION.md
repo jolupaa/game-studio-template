@@ -38,6 +38,20 @@ The fallback is manual. If Claude Code is unavailable or its subscription limit 
 
 Run `python .studio/scripts/studio.py validate --online` after any change. Remove the override to return to the defaults.
 
+## Role skills
+
+Run `python .studio/scripts/studio.py validate` to list the skill IDs assigned to each role under `role_skills`. The director receives its list on startup. Each specialist receives its list in the Orca task contract. The skills are discoverable by both clients in the project, so a role can keep its specializations when you switch its provider.
+
+To change the selection for one agent, edit `.studio/local/team.yaml`. A `skills` list replaces that role's entire default list. This example gives QA the Godot headless testing and export skills.
+
+```json
+{
+  "qa": {"skills": ["godot-gdscript-headless-testing", "godot-export"]}
+}
+```
+
+You can also name an additional skill installed in the assigned provider. Use the `name` from the skill's `SKILL.md`. A role assignment selects instructions for the agent. Orca and the editor control the permissions of its tools. [Engine installation](ENGINE_TOOLS.md)
+
 ## Native authentication
 
 Each provider uses the sign-in stored by its own CLI on the machine that runs the worker. Do not put credentials or tokens in studio files.

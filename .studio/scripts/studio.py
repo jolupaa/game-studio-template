@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 import configuration
+import engine_tools
 import integrations
 import lifecycle
 import orchestration
@@ -20,7 +21,8 @@ ROOT = Path(__file__).resolve().parents[2]
 def validate(root, online=False):
     team, settings = configuration.load_config(root)
     result = {"roles": {k: {f: r[f] for f in ("provider", "model", "effort")}
-                        for k, r in team.items()}, "max_workers": settings["max_workers"]}
+                        for k, r in team.items()}, "max_workers": settings["max_workers"],
+              "role_skills": {key: role["skills"] for key, role in team.items()}}
     for name in ("communication", "orchestration", "delegation", "security", "git", "quality"):
         if not (root / ".studio/protocols" / (name + ".md")).is_file():
             raise ValueError(f"Falta el protocolo {name}")
@@ -44,14 +46,20 @@ def validate(root, online=False):
     return result
 
 
-def setup(root):
+def setup(root, args):
     validate(root)
+    changes = engine_tools.plan(root)
+    lifecycle.print_changes(changes)
     binary = configuration.orca_binary()
     if not binary:
         raise ValueError("Configura ORCA_CLI_COMMAND con la CLI de Orca.")
     install = [binary, "skills", "install", "--skill", "orca-cli", "--skill", "orchestration"]
     subprocess.run([*install, "--dry-run"], cwd=root, check=True)
-    subprocess.run(install, cwd=root, check=True)
+    if not args.preview:
+        if changes:
+            lifecycle.apply_plan(root, changes, False)
+        subprocess.run(install, cwd=root, check=True)
+    engine_tools.runtime(root, args, apply=not args.preview)
     print("Comprueba suscripciones y conexión con doctor y validate --online.")
 
 
@@ -60,10 +68,12 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     validate_parser = sub.add_parser("validate", help="Validar configuración y referencias")
     validate_parser.add_argument("--online", action="store_true", help="Verificar Orca, autenticación y modelos")
-    sub.add_parser("setup", help="Validar e instalar las dos skills oficiales de Orca")
+    setup_parser = sub.add_parser("setup", help="Install the studio's skills, engine MCP servers and editor bridges")
+    setup_parser.add_argument("--preview", action="store_true", help="Show the setup plan without installing")
+    engine_tools.options(setup_parser)
     sub.add_parser("doctor", help="Inventario local y autenticación sin credenciales")
     sub.add_parser("test", help="Ejecutar las pruebas aisladas de la infraestructura")
-    lifecycle.register(sub)
+    lifecycle.register(sub, engine_tools=engine_tools)
     integrations.register(sub)
     orchestration.register(sub)
     args = parser.parse_args()
@@ -74,7 +84,7 @@ def main():
         return subprocess.run([sys.executable, "-m", "unittest", "discover",
                                "-s", str(ROOT / ".studio/tests"), "-v"], cwd=ROOT, env=env).returncode
     if args.command == "setup":
-        return setup(ROOT)
+        return setup(ROOT, args)
     if args.command == "doctor":
         result = configuration.doctor(ROOT)
     elif args.command == "validate":
@@ -91,6 +101,6 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
+    except (ValueError, OSError, RuntimeError, lifecycle.LifecycleError, subprocess.SubprocessError) as exc:
         print(f"Estudio: {exc}", file=sys.stderr)
         sys.exit(1)

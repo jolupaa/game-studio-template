@@ -65,6 +65,15 @@ class ConfigurationTests(unittest.TestCase):
         self.assertFalse(settings["memory"]["enabled"])
         self.assertEqual(settings["memory"]["scope"], "studio")
 
+    def test_role_skills_are_distinct_and_overridable(self):
+        self.override("team.yaml", {"qa": {"skills": ["custom-playtest"]}})
+        team, _ = config.load_config(self.root)
+        self.assertEqual(team["qa"]["skills"], ["custom-playtest"])
+        self.assertEqual(len({tuple(role["skills"]) for role in team.values()}), 5)
+        self.override("team.yaml", {"qa": {"skills": ["../outside"]}})
+        with self.assertRaises(config.ConfigError):
+            config.load_config(self.root)
+
     def test_rejects_invalid_settings(self):
         for invalid in (
             {"max_workers": 0},

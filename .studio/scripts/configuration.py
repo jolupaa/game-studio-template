@@ -30,7 +30,7 @@ PERMISSIONS = {"workspace_write", "local_commit", "orchestrate", "publish", "add
 TARGET_KEYS = {"provider", "model", "effort"}
 ROLE_KEYS = TARGET_KEYS | {
     "name", "preferred", "fallback", "instructions", "responsibilities", "permissions",
-    "tools", "mode", "activation", "restrictions", "max_instances",
+    "tools", "skills", "mode", "activation", "restrictions", "max_instances",
 }
 MODEL_ID = re.compile(r"[a-z0-9][a-z0-9._-]{0,79}")
 CODEX_MODEL_ID = re.compile(r"(?:gpt-[a-z0-9]|o[0-9])[a-z0-9._-]{0,78}")
@@ -175,6 +175,10 @@ def _validate_team(root, team):
         for key in ("responsibilities", "restrictions"):
             _string_list(record[key], f"{location}.{key}")
         _string_list(record["tools"], f"{location}.tools", TOOLS)
+        skills = record["skills"]
+        _string_list(skills, f"{location}.skills", allow_empty=True)
+        if len(set(skills)) != len(skills) or any(not MODEL_ID.fullmatch(skill) for skill in skills):
+            raise ConfigError(f"{location}.skills: expected unique skill identifiers")
 
 
 def _validate_settings(root, settings):
@@ -231,16 +235,34 @@ def _validate_settings(root, settings):
 
 def _load_section(root, section, validate):
     base = _read_document(root, f".studio/{section}.yaml")
+    implicit_skills = set()
+    if section == "team":
+        from engine_skills import ROLE_SKILLS, local_role_skills
+        for role, skills in ROLE_SKILLS.items():
+            if isinstance(base.get(role), dict) and "skills" not in base[role]:
+                base[role]["skills"] = list(skills)
+                implicit_skills.add(role)
     validate(root, base)
     relative = f".studio/local/{section}.yaml"
     override = _read_document(root, relative, optional=True)
-    if override is None:
-        return base
-    merged = _merge(base, override, relative)
-    try:
-        validate(root, merged)
-    except ConfigError as error:
-        raise ConfigError(f"{relative}: {error}") from None
+    merged = base
+    if override is not None:
+        merged = _merge(base, override, relative)
+        try:
+            validate(root, merged)
+        except ConfigError as error:
+            raise ConfigError(f"{relative}: {error}") from None
+    if implicit_skills:
+        home = Path.home()
+        roots = {
+            "claude": [Path(os.environ.get("CLAUDE_CONFIG_DIR") or home / ".claude") / "skills"],
+            "codex": [Path(os.environ.get("CODEX_HOME") or home / ".codex") / "skills", home / ".agents/skills"],
+        }
+        for provider, directories in roots.items():
+            native = local_role_skills(directories)
+            for role in implicit_skills:
+                if merged[role]["provider"] == provider and "skills" not in (override or {}).get(role, {}):
+                    merged[role]["skills"] = [*merged[role]["skills"], *native.get(role, ())]
     return merged
 
 

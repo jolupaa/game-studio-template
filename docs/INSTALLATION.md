@@ -4,6 +4,8 @@ You need Python 3.10 or later, Git, and a trusted template checkout with the des
 
 Each command shows a preview. Run it again with `--apply` to apply the plan to the working tree. If the command finds conflicts, it exits with a nonzero status.
 
+The preview includes the project skills, MCP client files and detected editor bridges. Applying the plan also fetches the pinned engine server packages using `uvx` and npm. Add `--skip-downloads` for offline installation, or `--blender-user-addon` to also copy the matching add-on into your Blender profile. Start each editor bridge as described in the [engine tool guide](ENGINE_TOOLS.md).
+
 ## Create a repository for a new game
 
 ```sh
@@ -33,4 +35,4 @@ The installer preserves project-owned copies of `README.md`, `AGENTS.md`, `orca.
 
 The initial project records go in `studio-project/brief.md` and `studio-project/status.md`. The installer preserves existing records. The `.studio/managed.json` manifest records the template version and SHA-256 hashes of managed files. Track the shared project records, manifest, and studio files in Git. Run `git status` from the game repository and record the installation in a dedicated commit.
 
-If a valid manifest already exists, rerunning `init` or `install` leaves all files as they are. To install a different version, follow the [update guide](UPDATING.md).
+Rerun the same command after an interrupted download to finish provisioning. With the same studio version, rerunning `init` or `install` can also restore missing engine connections and skill directories. To install a different version, follow the [update guide](UPDATING.md).

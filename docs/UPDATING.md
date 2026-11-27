@@ -9,6 +9,8 @@ python3 -B .studio/scripts/studio.py update "/path/my game" --apply
 
 The command reads the distribution from the commit at `HEAD`. The distribution includes the root files defined by the template and the eligible files in `.studio/` and `docs/`. Local state, caches, and uncommitted edits are excluded. The template's `VERSION` file uses numeric `X.Y.Z` format. The updater rejects versions older than the one recorded in the manifest.
 
+Version 2.1 adds project skills and MCP configuration for Claude Code and Codex. The update preview shows the files and engine packages it will install. Apply with `--skip-downloads` if runtime downloads should wait, then run `python .studio/scripts/studio.py setup` in the game repository to finish. [Engine tools](ENGINE_TOOLS.md)
+
 ## Managed files and conflicts
 
 The updater compares the SHA-256 hashes in the game's manifest with the current files and the incoming version. It updates or removes a file when its contents still match the installed version. If the template leaves the file unchanged, the updater keeps local edits. It can also accept a file that already matches the incoming version.

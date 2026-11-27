@@ -4,6 +4,8 @@ Registering an MCP server in a client does not install the server or the editor 
 
 ## Preview and apply
 
+For a complete studio installation, use `studio.py init`, `install`, or `update` from the template checkout. Each previews the project changes and adds the skills and client registrations alongside the runtime steps when you pass `--apply`. In a game checkout, `studio.py setup --preview` shows the setup plan and `studio.py setup` installs it. [Installation commands](INSTALLATION.md)
+
 Run these from the game repository root.
 
 ```sh
@@ -28,7 +30,7 @@ Only engine markers in the project root are detected. For a nested engine projec
 | Godot MCP server | `@coding-solo/godot-mcp@0.1.1`, MIT | [npm](https://www.npmjs.com/package/@coding-solo/godot-mcp/v/0.1.1), [Coding-Solo/godot-mcp](https://github.com/Coding-Solo/godot-mcp) |
 | MCP for Unity bridge | commit `c14de1e6dc01ab42d2bb358730cff954bce0ce6b` (tag `v10.1.0`), MIT | [CoplayDev/unity-mcp](https://github.com/CoplayDev/unity-mcp/tree/v10.1.0/MCPForUnity) |
 | MCP for Unity server | `mcpforunityserver==10.1.0`, MIT | [PyPI](https://pypi.org/project/mcpforunityserver/10.1.0/) |
-| Unreal MCP | the `ModelContextProtocol` and `AllToolsets` plugins shipped with your engine | Epic's engine installation and its `unreal-mcp` skill (`references/setup.md`) |
+| Unreal MCP | the `ModelContextProtocol` and `AllToolsets` plugins shipped with your engine | [Epic's Unreal Engine skills](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin) |
 
 The script checks two downloads against recorded digests:
 
@@ -71,6 +73,8 @@ The opt-in copy never overwrites anything. An identical file counts as `present`
 The newest profile is the highest version folder under `~/.config/blender` or its Flatpak equivalent on Linux, `~/Library/Application Support/Blender` on macOS, or `%APPDATA%\Blender Foundation\Blender` on Windows. Blender creates that folder after it has run once, and it does not carry add-ons from one version to the next. To choose a different add-ons directory, set `BLENDERMCP_ADDONS_DIR` (or `BLENDER_USER_ADDONS`).
 
 ## Godot
+
+On 27 November 2026 the Godot project's repositories showed no Foundation-maintained MCP server, and Godot's Asset Library labeled its MCP submissions as community projects. The studio uses Coding-Solo's community server because it works locally with the standard Godot executable and supports project inspection and debugging without an editor extension or hosted account. Its Godot 4 skills come from the same game development collection used for the other engines, including GDScript, nodes and scenes, shaders, animation, and headless tests. [Godot project repositories](https://github.com/orgs/godotengine/repositories?q=mcp) · [Godot Asset Library listing](https://godotengine.org/asset-library/asset/5245) · [Server maintained by Coding-Solo](https://github.com/Coding-Solo/godot-mcp) · [Skill sources and licenses](../.studio/integrations/skill-packs/README.md)
 
 `godot-mcp` runs the Godot executable and needs no editor plugin or project change. If it does not find Godot, set `GODOT_PATH` in the client's environment. `apply` always caches this package and the Blender package, whatever the project's engine.
 
@@ -119,6 +123,7 @@ Checked with temporary home folders, caches, and project copies:
 - The default installer ran against the real registries for a Unity fixture and a copy of an Unreal 5.9 project, with `--blender-user-addon` pointed at a temporary add-ons folder. A second run reported the add-on as `present`.
 - Blender 5.3.0 in background mode enabled the installed add-on (protocol 16) with temporary user folders.
 - `uvx --offline` started the cached Blender package, and the cached Godot server answered an MCP `initialize` request offline.
+- With a temporary official Godot 4.7.2 Linux binary, the installed Godot MCP advertised 14 tools. Calling `get_godot_version` returned `4.7.2.stable.official.ed1daf0bf`.
 - The local Unreal 5.9.0 preview 2 installation contains both plugin descriptors under `Engine/Plugins/Experimental`, and the project copy received both entries.
 
 Not verified: opening Unity or Unreal with the modified project, starting either HTTP server, a live Blender connection, Windows, and macOS. Unreal 5.9 marks these plugins experimental, so their names or behavior may change in a later engine version.

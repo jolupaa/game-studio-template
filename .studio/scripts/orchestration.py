@@ -102,9 +102,19 @@ def contract(raw, team):
     return raw
 
 
+def role_guide(root, role):
+    guide = (root / role["instructions"]).read_text(encoding="utf-8")
+    if role["skills"]:
+        client = ".claude/skills" if role["provider"] == "claude" else ".agents/skills"
+        guide += ("\n\n## Assigned skills\n\nUse the skills relevant to this assignment from the following list. "
+                  f"Read the skill's SKILL.md under {client}/ or in your installed provider skills.\n\n"
+                  + ", ".join(role["skills"]))
+    return guide
+
+
 def spec_text(root, job, team, settings):
     role = team[job["role"]]
-    guide = (root / role["instructions"]).read_text(encoding="utf-8")
+    guide = role_guide(root, role)
     commit_policy = "Deliver a local commit." if (
         role["permissions"]["local_commit"] and settings["git"]["worker_commits"]
     ) else "Leave the diff in your worktree for the director to review and commit."
@@ -220,7 +230,7 @@ def operate(args, root, team, settings):
     action = args.command
     if action == "start":
         local_project(root, settings)
-        guide = (root / team["director"]["instructions"]).read_text(encoding="utf-8")
+        guide = role_guide(root, team["director"])
         prompt = ("Act as the studio director. Read AGENTS.md and .studio/protocols/orchestration.md. "
                   "Check status, project memory, and the effective configuration before delegating.\n" + guide)
         if args.objective:
