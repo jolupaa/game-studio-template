@@ -45,6 +45,8 @@ Install Node.js with npm and the `uv` toolchain (including `uvx`) for runtime do
 
 Each launch includes the skills assigned to that role. Direction uses planning and prototyping skills, design uses mechanics and level design, development uses engine programming, art uses Blender and shaders, and QA uses testing and build tools. Run `python .studio/scripts/studio.py validate` to see the IDs under `role_skills`. [Customize a role's skills](docs/CUSTOMIZATION.md#role-skills)
 
+The template bundles 65 skills from the game development collection, Epic's Unreal skills, CoplayDev's Unity operator guide and the Blender `create-3d-model` pack. It also recognizes the Blender Developer Tools skills and `unreal-5-9` when they are already installed for that agent's provider. [Pack versions and licenses](.studio/integrations/skill-packs/README.md)
+
 ## Default team
 
 | Role | Configuration key | Provider (Orca ID) | Model | Effort |

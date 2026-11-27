@@ -1,5 +1,11 @@
 # Studio verification
 
+## Studio 2.1.0 · Engine tools and role skills
+
+On 27 November 2026, the public `init --apply` installed 65 skills for each client and prepared the Blender and Godot runtimes from fresh caches in a temporary Linux game project. Repeating `install --apply` preserved the files. The director prompt contained its assigned skills. Online validation accepted the README's model example, an all-Codex team and an all-Claude Code team. Updating a separate 2.0.0 game installed the skills and retained its brief.
+
+All 115 tests passed on Python 3.10 and 3.14. The Godot server returned the version of a real Godot 4.7.2 executable. Blender 5.3 loaded the matching add-on in an isolated profile. Unity and Unreal project files were checked with fixtures. Live sessions in those two editors and execution on Windows and macOS remain unverified. [Engine verification details](ENGINE_TOOLS.md#verification-record-2026-11-27-linux)
+
 ## Studio 2.0.0 · Native Claude Code
 
 On 26 November 2026, the studio's online validation resolved all five configured roles against Orca 1.4.277 and the signed-in provider catalogs. Claude Code 2.1.332 reported a first-party subscription and returned both aliases in its native `initialize` response. Each advertised `medium` effort.

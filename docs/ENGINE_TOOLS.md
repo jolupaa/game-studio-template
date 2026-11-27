@@ -78,6 +78,8 @@ On 27 November 2026 the Godot project's repositories showed no Foundation-mainta
 
 `godot-mcp` runs the Godot executable and needs no editor plugin or project change. If it does not find Godot, set `GODOT_PATH` in the client's environment. `apply` always caches this package and the Blender package, whatever the project's engine.
 
+For teams sharing a repository across operating systems, check the Godot command in both client configurations. On Linux and macOS it is `npx -y @coding-solo/godot-mcp@0.1.1`. On native Windows it is `cmd /c npx -y @coding-solo/godot-mcp@0.1.1`. The installer selects the host form when it creates a registration and preserves existing registrations.
+
 ## Unity
 
 The bridge is added only when the directory has both `ProjectSettings/ProjectVersion.txt` and `Packages/manifest.json`, with Unity 2021.3 or later. `apply` adds this dependency and keeps the others:
