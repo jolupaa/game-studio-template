@@ -1,0 +1,23 @@
+Create 3D Model Skill for Codex
+Copyright (c) 2026 CheshireJCat
+
+This project contains an adaptation of workflow ideas and modeling guidance
+from RobLe3/cc-blender-skill:
+
+  https://github.com/RobLe3/cc-blender-skill
+  commit 11016c9a5847897491dde935c346571bd7548e3d
+
+The upstream work is Copyright (c) 2026 RobLe3 and distributed under the MIT
+License. Its provenance and license text are preserved in:
+
+  skills/create-3d-model/references/upstream.md
+  skills/create-3d-model/UPSTREAM_LICENSE
+
+ahujasid/blender-mcp is an independent third-party project and is not bundled
+with this repository:
+
+  https://github.com/ahujasid/blender-mcp
+
+Blender is a trademark of the Blender Foundation. This project is not
+affiliated with or endorsed by the Blender Foundation, OpenAI, RobLe3, or
+ahujasid.

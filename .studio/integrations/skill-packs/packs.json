@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "packs": [
+    {
+      "id": "gamedev",
+      "title": "awesome-gamedev-agent-skills (community collection)",
+      "repository": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills",
+      "commit": "c6ca6c41c839b68319ffc08430b99ab768debc32",
+      "upstream_paths": [
+        "skills/godot",
+        "skills/unity",
+        "skills/unreal",
+        "skills/disciplines",
+        "skills/genres",
+        "skills/workflows"
+      ],
+      "license": "Apache-2.0",
+      "copyright": "Copyright 2026 Abhishek Barali and the awesome-gamedev-agent-skills contributors",
+      "license_files": [
+        "LICENSE",
+        "NOTICE"
+      ],
+      "note": "Community skills for Godot, Unity and Unreal plus cross-engine disciplines, genres and workflows. Not made, affiliated with or endorsed by the Godot Foundation, Unity Technologies or Epic Games. Copied without modification; the router, Ebitengine, web-engine and other-engine skills were left out."
+    },
+    {
+      "id": "unreal-epic",
+      "title": "Unreal Engine Skills for Claude Code (Epic Games)",
+      "repository": "https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin",
+      "commit": "0e27bde2b55c5d3f6948532f4296aaa3654d8f4b",
+      "version": "3.1.2",
+      "upstream_paths": [
+        "skills/unreal-mcp",
+        "skills/create-toolset",
+        "skills/unreal-skill"
+      ],
+      "license": "MIT",
+      "copyright": "Copyright (c) 2026 Epic Games, Inc.",
+      "license_files": [
+        "LICENSE"
+      ],
+      "note": "Official Epic Games skills for the Unreal MCP editor plugin. Copied without modification; the plugin hook was left out."
+    },
+    {
+      "id": "create-3d-model",
+      "title": "Create 3D Model skill (Blender production backend)",
+      "repository": "https://github.com/CheshireJCat/create-3d-model-skill",
+      "commit": "df175e38106687c6b872d0c88ca527d674ee5d2f",
+      "upstream_paths": [
+        "skills/create-3d-model"
+      ],
+      "license": "MIT",
+      "copyright": "Copyright (c) 2026 CheshireJCat; adapts RobLe3/cc-blender-skill (MIT, Copyright (c) 2026 RobLe3, commit 11016c9a5847897491dde935c346571bd7548e3d)",
+      "license_files": [
+        "LICENSE",
+        "NOTICE"
+      ],
+      "note": "Blender modeling orchestrator with its 29 on-demand Blender modules and helper scripts. Copied without modification, with executable bits kept. Requires a Blender MCP server, which is not bundled."
+    },
+    {
+      "id": "unity-mcp",
+      "title": "MCP for Unity operator skill (CoplayDev)",
+      "repository": "https://github.com/CoplayDev/unity-mcp",
+      "commit": "c14de1e6dc01ab42d2bb358730cff954bce0ce6b",
+      "version": "v10.1.0",
+      "upstream_paths": [
+        ".claude/skills/unity-mcp-skill",
+        "unity-mcp-skill/references/probuilder-guide.md",
+        "unity-mcp-skill/references/resources-reference.md"
+      ],
+      "license": "MIT",
+      "copyright": "Copyright (c) 2025 CoplayDev",
+      "license_files": [
+        "LICENSE"
+      ],
+      "installed_as": {
+        "unity-mcp-skill": "unity-mcp-orchestrator"
+      },
+      "note": "Same release as the MCP for Unity bridge v10.1.0. SKILL.md, tools-reference.md and workflows.md are the release's .claude/skills/unity-mcp-skill copy, which MCP for Unity syncs into Claude Code and Codex. That copy links probuilder-guide.md and resources-reference.md without shipping them, so both come unmodified from the same commit's unity-mcp-skill/references. The directory takes the skill's declared name, unity-mcp-orchestrator."
+    }
+  ]
+}
