@@ -1,0 +1,3 @@
+interface:
+  display_name: "Adversarial Playtesting"
+  short_description: "Plan persona-driven bug bashes and triage replayable findings"

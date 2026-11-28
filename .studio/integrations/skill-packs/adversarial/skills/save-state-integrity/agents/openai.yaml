@@ -1,0 +1,3 @@
+interface:
+  display_name: "Save-State Integrity"
+  short_description: "Check save round trips, torn writes and migrations"

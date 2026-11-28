@@ -1,0 +1,3 @@
+interface:
+  display_name: "Gameplay Stress Testing"
+  short_description: "Soak worst-case play with leak and budget invariants"

@@ -1,0 +1,3 @@
+interface:
+  display_name: "Progression Breaking"
+  short_description: "Find softlocks and sequence breaks in progression graphs"

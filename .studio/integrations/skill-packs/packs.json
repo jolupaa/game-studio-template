@@ -76,6 +76,29 @@
         "unity-mcp-skill": "unity-mcp-orchestrator"
       },
       "note": "Same release as the MCP for Unity bridge v10.1.0. SKILL.md, tools-reference.md and workflows.md are the release's .claude/skills/unity-mcp-skill copy, which MCP for Unity syncs into Claude Code and Codex. That copy links probuilder-guide.md and resources-reference.md without shipping them, so both come unmodified from the same commit's unity-mcp-skill/references. The directory takes the skill's declared name, unity-mcp-orchestrator."
+    },
+    {
+      "id": "adversarial",
+      "title": "Adversarial game testing skills (studio-authored)",
+      "origin": "studio",
+      "license": null,
+      "copyright": "Authored for this studio template; covered by the template repository's own terms",
+      "license_files": [],
+      "design_references": [
+        {
+          "repository": "https://github.com/trailofbits/skills",
+          "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+          "license": "CC-BY-SA-4.0",
+          "use": "Structure of the property-based-testing and mutation-testing skills (property catalog, survivor triage). Read for design only; no text or code copied."
+        },
+        {
+          "repository": "https://github.com/HypothesisWorks/hypothesis",
+          "commit": "3beed8385fb8e14de74c4390093d1a1f7f7f3914",
+          "license": "MPL-2.0",
+          "use": "Concepts of shrinking, derandomized settings and rule-based stateful testing. Named as an optional tool; no code copied or bundled."
+        }
+      ],
+      "note": "Twelve game-only adversarial testing skills written for this template, each with a bounded, deterministic, standard-library Python reference fixture. They reuse the bundled engine and discipline skills by name. Not copied from any upstream source, so there is no upstream repository or commit; the pack is versioned with this template's own Git history."
     }
   ]
 }

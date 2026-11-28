@@ -1,0 +1,3 @@
+interface:
+  display_name: "Fuzz Testing"
+  short_description: "Seeded valid-input fuzzing with minimized replays"

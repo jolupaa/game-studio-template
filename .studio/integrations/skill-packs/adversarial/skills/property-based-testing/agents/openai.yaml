@@ -1,0 +1,3 @@
+interface:
+  display_name: "Property-Based Testing"
+  short_description: "Generated, shrinking tests for game rules"

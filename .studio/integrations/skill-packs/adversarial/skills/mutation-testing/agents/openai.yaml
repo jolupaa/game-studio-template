@@ -1,0 +1,3 @@
+interface:
+  display_name: "Mutation Testing"
+  short_description: "Measure whether gameplay tests catch small bugs"

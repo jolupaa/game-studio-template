@@ -1,8 +1,10 @@
 """Planificación de skills de motor y de rol para Claude Code y Codex.
 
 Packs públicos y con licencia redistribuible viven en
-``.studio/integrations/skill-packs/<pack>/skills/<id>/`` sin modificar. Este módulo
-solo calcula qué archivos faltan en el proyecto; no escribe nada.
+``.studio/integrations/skill-packs/<pack>/skills/<id>/`` sin modificar. Los packs con
+``"origin": "studio"`` son propios de la plantilla: no tienen repositorio ni commit de
+origen y su procedencia lo dice así. Este módulo solo calcula qué archivos faltan en el
+proyecto; no escribe nada.
 """
 
 from __future__ import annotations
@@ -21,6 +23,15 @@ CLIENT_ROOTS = (".claude/skills", ".agents/skills")
 SOURCE = Path(__file__).resolve().parents[2]
 
 GENERATED = ("PROVENANCE.md", "UPSTREAM-LICENSE.txt", "UPSTREAM-NOTICE.txt")
+
+# Skills de otros roles que el pack adversarial cita por nombre. El rol adversarial las
+# comparte; cada una sigue teniendo su rol principal.
+REUSED_BY_ADVERSARIAL: tuple[str, ...] = (
+    "godot-gdscript-headless-testing", "save-systems", "physics-tuning", "godot-physics",
+    "unity-physics", "godot-multiplayer", "performance-optimization", "unity-input-system",
+    "unreal-enhanced-input", "godot-resources", "unity-scriptableobjects", "unity-mcp-orchestrator",
+    "unreal-mcp", "unreal-cpp-gameplay", "procedural-gen", "rpg", "survival-crafting", "card-game",
+)
 
 ROLE_SKILLS: dict[str, tuple[str, ...]] = {
     "director": (
@@ -50,6 +61,14 @@ ROLE_SKILLS: dict[str, tuple[str, ...]] = {
         "godot-gdscript-headless-testing", "godot-export", "unity-build-pipeline",
         "unity-build-size", "unreal-packaging", "performance-optimization",
     ),
+    "adversarial": (
+        # Pack propio ``adversarial``: solo este rol los usa.
+        "adversarial-playtesting", "gameplay-exploit-discovery", "physics-and-collision-testing",
+        "progression-breaking", "save-state-integrity", "gameplay-stress-testing",
+        "property-based-testing", "fuzz-testing", "mutation-testing", "fault-injection",
+        "multiplayer-security-testing", "game-economy-exploitation-testing",
+        *REUSED_BY_ADVERSARIAL,
+    ),
 }
 
 # Skills personales que este equipo usa si ya están instaladas en la máquina.
@@ -66,6 +85,7 @@ LOCAL_ROLE_SKILLS: dict[str, tuple[str, ...]] = {
         "blender-porting-to-blender-5", "blender-procedural-materials-and-shaders",
     ),
     "qa": (),
+    "adversarial": ("unreal-5-9",),
 }
 
 SKILL_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -161,6 +181,31 @@ def _pack_file(files_source: Mapping[str, bytes] | None, source: Path, pack_id: 
 
 def provenance(skill: Skill) -> bytes:
     pack = skill.pack
+    if pack.get("origin") == "studio":
+        lines = [
+            f"# Provenance: {skill.id}",
+            "",
+            f"- Pack: {pack['title']}",
+            "- Source: authored in the studio template; no upstream repository",
+            "- Commit: none pinned; versioned with the template's own Git history",
+            f"- License: {pack['license'] or 'no separate license file'}",
+            f"- Copyright: {pack['copyright']}",
+            "",
+            pack["note"],
+            "",
+        ]
+        for reference in pack.get("design_references", ()):
+            lines.append(
+                f"- Design reference, not copied: {reference['repository']} "
+                f"at {reference['commit']} ({reference['license']}). {reference['use']}"
+            )
+        lines += [
+            "",
+            "Installed by the studio template from .studio/integrations/skill-packs. "
+            "Delete or replace this directory to use your own version; the studio never overwrites an existing skill.",
+            "",
+        ]
+        return "\n".join(lines).encode("utf-8")
     version = f" ({pack['version']})" if pack.get("version") else ""
     lines = [
         f"# Provenance: {skill.id}",

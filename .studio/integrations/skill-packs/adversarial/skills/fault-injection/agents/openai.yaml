@@ -1,0 +1,3 @@
+interface:
+  display_name: "Fault Injection"
+  short_description: "Inject asset, save and event faults through test seams"

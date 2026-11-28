@@ -13,7 +13,14 @@ import engine_skills
 
 SOURCE = Path(__file__).resolve().parents[2]
 PACKS = SOURCE / engine_skills.PACKS_PATH
-ROLES = {"director", "designer", "developer", "artist", "qa"}
+ROLES = {"director", "designer", "developer", "artist", "qa", "adversarial"}
+ADVERSARIAL = {
+    "adversarial-playtesting", "gameplay-exploit-discovery", "physics-and-collision-testing",
+    "progression-breaking", "save-state-integrity", "gameplay-stress-testing",
+    "property-based-testing", "fuzz-testing", "mutation-testing", "fault-injection",
+    "multiplayer-security-testing", "game-economy-exploitation-testing",
+}
+FIXTURE_TIMEOUT = 60
 
 
 class EngineSkillTests(unittest.TestCase):
@@ -37,6 +44,8 @@ class EngineSkillTests(unittest.TestCase):
 
     def test_packs_are_licensed_and_pinned(self):
         for pack in self.manifest["packs"]:
+            if pack.get("origin") == "studio":
+                continue  # propio: ver test_studio_pack_provenance_is_honest
             self.assertRegex(pack["repository"], r"^https://github\.com/[\w.-]+/[\w.-]+$")
             self.assertRegex(pack["commit"], r"^[0-9a-f]{40}$")
             self.assertIn(pack["license"], {"MIT", "Apache-2.0"})
@@ -47,8 +56,75 @@ class EngineSkillTests(unittest.TestCase):
             expected = "Apache License" if pack["license"] == "Apache-2.0" else "MIT License"
             self.assertIn(expected, license_text)
 
+    def test_studio_pack_provenance_is_honest(self):
+        studio = [p for p in self.manifest["packs"] if p.get("origin") == "studio"]
+        self.assertEqual([p["id"] for p in studio], ["adversarial"])
+        pack = studio[0]
+        self.assertNotIn("repository", pack)
+        self.assertNotIn("commit", pack)
+        self.assertEqual(pack["license_files"], [])
+        self.assertIsNone(pack["license"])
+        for reference in pack["design_references"]:
+            self.assertRegex(reference["repository"], r"^https://github\.com/[\w.-]+/[\w.-]+$")
+            self.assertRegex(reference["commit"], r"^[0-9a-f]{40}$")
+            self.assertIn("no", reference["use"].lower())
+        ids = {i for i, s in self.skills.items() if s.pack["id"] == "adversarial"}
+        self.assertEqual(ids, ADVERSARIAL)
+        files = engine_skills.plan_skills(self.root)
+        text = files[".claude/skills/fuzz-testing/PROVENANCE.md"].decode()
+        self.assertIn("no upstream repository", text)
+        self.assertIn("none pinned", text)
+        self.assertNotRegex(text, r"Commit: [0-9a-f]{40}")
+        self.assertNotIn(".claude/skills/fuzz-testing/UPSTREAM-LICENSE.txt", files)
+
+    def test_adversarial_skills_are_complete_and_game_only(self):
+        sections = ("## Procedure", "## Engine", "## Verification", "## Failure patterns", "## Limits", "## Done when")
+        offensive = re.compile(
+            r"\b(nmap|metasploit|burp|sqlmap|scapy|wireshark|afl\+\+|libfuzzer|honggfuzz|cheat engine|"
+            r"packet (?:crafting|injection)|exploit (?:kit|payload)|shellcode)\b", re.I,
+        )
+        for skill_id in ADVERSARIAL:
+            skill = self.skills[skill_id]
+            text = skill.files["SKILL.md"][0].decode("utf-8")
+            head = text.split("\n---", 1)[0]
+            self.assertRegex(head, r"\bNot\s", skill_id)  # cada descripción dice qué no cubre
+            for section in sections:
+                self.assertIn(section, text, f"{skill_id}: {section}")
+            scripts = [r for r in skill.files if r.startswith("scripts/") and r.endswith(".py")]
+            self.assertEqual(len(scripts), 1, skill_id)
+            self.assertIn(scripts[0], text, skill_id)
+            for relative, (content, _) in skill.files.items():
+                self.assertIsNone(offensive.search(content.decode("utf-8")), f"{skill_id}/{relative}")
+                if relative.endswith(".py"):
+                    source = content.decode("utf-8")
+                    for banned in ("import socket", "import subprocess", "urllib", "http.client",
+                                   "import requests", "os.system", "open(", "time.time", "datetime.now"):
+                        if banned == "open(" and skill_id == "adversarial-playtesting":
+                            continue  # lee el archivo de hallazgos que se le pasa, nada más
+                        self.assertNotIn(banned, source, f"{skill_id}/{relative}: {banned}")
+            referenced = {m for m in re.findall(r"`([a-z0-9-]+)`", text) if m in self.skills}
+            self.assertLessEqual(referenced, set(engine_skills.ROLE_SKILLS["adversarial"]), skill_id)
+
+    def test_adversarial_fixtures_catch_their_seeded_defect(self):
+        for skill_id in sorted(ADVERSARIAL):
+            skill = self.skills[skill_id]
+            script = next(r for r in skill.files if r.startswith("scripts/") and r.endswith(".py"))
+            args = ["--demo"] if skill_id == "adversarial-playtesting" else []
+            with tempfile.TemporaryDirectory() as cwd:
+                result = subprocess.run(
+                    [sys.executable, "-I", str(SOURCE / skill.files[script][1]), *args],
+                    cwd=cwd, capture_output=True, text=True, timeout=FIXTURE_TIMEOUT,
+                )
+            self.assertEqual(result.returncode, 0, f"{skill_id}: {result.stdout}{result.stderr}")
+            self.assertIn("OK:", result.stdout, skill_id)
+            again = subprocess.run(
+                [sys.executable, "-I", str(SOURCE / skill.files[script][1]), *args],
+                capture_output=True, text=True, timeout=FIXTURE_TIMEOUT, cwd=SOURCE,
+            )
+            self.assertEqual(again.stdout, result.stdout, f"{skill_id} is not deterministic")
+
     def test_every_skill_has_genuine_frontmatter(self):
-        self.assertEqual(len(self.skills), 65)
+        self.assertEqual(len(self.skills), 77)
         for skill_id, skill in self.skills.items():
             text = skill.files["SKILL.md"][0].decode("utf-8")
             self.assertTrue(text.startswith("---\n"), skill_id)
@@ -107,14 +183,20 @@ class EngineSkillTests(unittest.TestCase):
         self.assertEqual(set(engine_skills.ROLE_SKILLS), ROLES)
         self.assertEqual(set(engine_skills.LOCAL_ROLE_SKILLS), ROLES)
         seen = set()
+        reused = set(engine_skills.REUSED_BY_ADVERSARIAL)
         for role, ids in engine_skills.ROLE_SKILLS.items():
             self.assertTrue(ids, role)
             self.assertEqual(len(ids), len(set(ids)), role)
-            self.assertFalse(seen & set(ids), role)
-            seen |= set(ids)
+            primary = set(ids) - reused if role == "adversarial" else set(ids)
+            self.assertFalse(seen & primary, role)  # cada skill tiene un único rol principal
+            seen |= primary
             for skill_id in ids:
                 self.assertIn(skill_id, self.skills, f"{role}: {skill_id}")
         self.assertEqual(seen, set(self.skills))
+        adversarial = set(engine_skills.ROLE_SKILLS["adversarial"])
+        self.assertEqual(adversarial - reused, ADVERSARIAL)
+        self.assertFalse(reused & ADVERSARIAL)
+        self.assertTrue(reused <= seen - ADVERSARIAL)  # solo comparte skills con otro rol principal
         for engine in ("godot-gdscript", "unity-mcp-orchestrator", "unreal-mcp"):
             self.assertIn(engine, engine_skills.ROLE_SKILLS["developer"])
         self.assertIn("create-3d-model", engine_skills.ROLE_SKILLS["artist"])
@@ -134,6 +216,9 @@ class EngineSkillTests(unittest.TestCase):
                 base = f"{client}/{skill_id}"
                 self.assertEqual(files[f"{base}/SKILL.md"], skill.files["SKILL.md"][0])
                 self.assertIn(f"{base}/PROVENANCE.md", files)
+                if skill.pack.get("origin") == "studio":
+                    self.assertNotIn(f"{base}/UPSTREAM-LICENSE.txt", files)
+                    continue
                 self.assertIn(b"Apache License" if skill.pack["license"] == "Apache-2.0" else b"MIT License",
                               files[f"{base}/UPSTREAM-LICENSE.txt"])
         provenance = files[".claude/skills/godot-gdscript/PROVENANCE.md"].decode()
@@ -141,6 +226,8 @@ class EngineSkillTests(unittest.TestCase):
         self.assertIn("Not made, affiliated with or endorsed by the Godot Foundation", provenance)
         self.assertIn(".agents/skills/godot-gdscript/UPSTREAM-NOTICE.txt", files)
         self.assertIn(".claude/skills/create-3d-model/references/modules/atlas-uv-fitting/scripts/atlas_region_mapper.py", files)
+        for client in engine_skills.CLIENT_ROOTS:
+            self.assertIn(f"{client}/multiplayer-security-testing/scripts/authority_checks.py", files)
 
     def test_sources_map_back_to_template(self):
         files = engine_skills.plan(self.root)
@@ -240,6 +327,7 @@ class EngineSkillTests(unittest.TestCase):
         self.assertEqual(found["artist"], ("blender-rules",))
         self.assertEqual(found["developer"], ("unreal-5-9",))
         self.assertEqual(found["qa"], ())
+        self.assertEqual(found["adversarial"], ("unreal-5-9",))
         self.assertEqual(set(found), ROLES)
 
 
