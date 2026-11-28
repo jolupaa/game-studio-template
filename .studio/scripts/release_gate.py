@@ -59,7 +59,7 @@ FINDING_FIELDS = {
     "impact": _text,
     "regression": lambda v: (isinstance(v, dict) and isinstance(v.get("is_regression"), bool)
                              and _text(v.get("check"))),
-    "status": ("open", "fixed").__contains__,
+    "status": ("open", "fixed", "resolved").__contains__,
     "retest": lambda v: isinstance(v, dict) and v.get("status") in ("not_run", "passed", "failed"),
 }
 NOTES = {"hypotheses": ("id", "description", "how_to_test"), "untested": ("area", "reason", "risk"),
@@ -135,19 +135,24 @@ def validate_report(report):
     need(passed > 0, "at least one executed check must pass; static or unrun checks are not execution")
 
     for key, finding in known.items():
-        if finding.get("status") != "fixed":
+        status = finding.get("status")
+        if status not in ("fixed", "resolved"):
             continue
-        need(_matches(SHA1, finding.get("fix_revision")), f"finding {key}: fixed needs a fix_revision")
+        if status == "fixed":
+            need(_matches(SHA1, finding.get("fix_revision")), f"finding {key}: fixed needs a fix_revision")
+        else:
+            need(_text(finding.get("resolution")),
+                 f"finding {key}: resolved needs a resolution explaining why no production change is required")
         retest = finding.get("retest") if isinstance(finding.get("retest"), dict) else {}
         check_id = retest.get("check_id")
         check = by_id.get(check_id, {}) if isinstance(check_id, str) else {}
         linked = check.get("finding_ids")
         need(retest.get("status") == "passed" and check.get("kind") == "executed"
              and check.get("result") == "pass" and isinstance(linked, list) and key in linked,
-             f"finding {key}: fixed without a passing retest backed by an executed check that lists it")
+             f"finding {key}: {status} without a passing retest backed by an executed check that lists it")
         need(not any(c.get("result") == "fail" and isinstance(c.get("finding_ids"), list)
                      and key in c["finding_ids"] for c in checks),
-             f"finding {key}: marked fixed but a retest or check still fails")
+             f"finding {key}: marked {status} but a retest or check still fails")
 
     for field, keys in NOTES.items():
         value = report.get(field)
@@ -379,18 +384,30 @@ def _review(root, project, native, role, entry, candidate):
 
 # --- Earlier reviews ---------------------------------------------------------
 
-def _historical(root, project):
-    """Every report version ever committed on any ref, so deleting one erases nothing."""
-    log = _git(root, "log", "--all", "-m", "--raw", "--no-abbrev", "--no-renames", "--format=",
-               "-z", "--", f"{project}/reviews").split(b"\0")
-    blobs = {}
-    for meta, path in zip(log, log[1:]):
-        if meta.lstrip().startswith(b":") and path.endswith(b".json"):
-            blob = meta.split()[3].decode()
+ERRORS = (ValueError, OSError, RuntimeError, KeyError, TypeError, AttributeError, subprocess.SubprocessError)
+
+
+def _history(root, revision, folder):
+    """(commit, blob, path) for every version of a JSON file ever committed on the way to revision."""
+    log = _git(root, "log", revision, "-m", "--raw", "--no-abbrev", "--no-renames", "--format=%x00commit %H",
+               "-z", "--", folder).split(b"\0")
+    commit = None
+    for position, field in enumerate(log):
+        field = field.strip()
+        if field.startswith(b"commit "):
+            commit = field.split()[1].decode()
+        elif field.startswith(b":") and log[position + 1].endswith(b".json"):
+            blob = field.split()[3].decode()
             if set(blob) != {"0"}:
-                blobs[blob] = path.decode(errors="replace")
+                yield commit, blob, log[position + 1].decode(errors="replace")
+
+
+def _reports(root, revision, project):
+    """Report versions integrated on the way to revision. Deleting a file erases nothing."""
     reports = {}
-    for blob in blobs:
+    for _, blob, _ in _history(root, revision, f"{project}/reviews"):
+        if blob in reports:
+            continue
         try:
             data = json.loads(_git(root, "cat-file", "blob", blob).decode("utf-8"))
         except (UnicodeDecodeError, ValueError):
@@ -398,6 +415,16 @@ def _historical(root, project):
         if isinstance(data, dict) and data.get("schema") == REVIEW_SCHEMA:
             reports[blob] = data
     return reports
+
+
+def _reviewed(report):
+    value = report.get("candidate")
+    return value if isinstance(value, dict) else {}
+
+
+def _in_lineage(root, report, revision):
+    reviewed = _reviewed(report).get("revision")
+    return _matches(SHA1, reviewed) and _ancestor(root, reviewed, revision)
 
 
 def _other_reviews(root, project, native, selected, failures, untracked):
@@ -450,40 +477,151 @@ def _blocking(finding):
             or severity not in SEVERITIES or priority not in PRIORITIES)
 
 
-def _judge(current, earlier, candidate, failures):
-    """Combine both current reports with every earlier one. current/earlier map blob -> report."""
-    blockers, revisions, listed = set(), {}, {}
+def _contradictions(listed):
+    return [key for key, entries in sorted(listed.items())
+            if any(f["status"] != "open" for f in entries)
+            and any(f["retest"]["status"] == "failed" for f in entries)]
+
+
+def _listed(reports):
+    listed = {}
+    for report in reports:
+        for finding in _findings(report):
+            listed.setdefault(finding["id"], []).append(finding)
+    return listed
+
+
+# --- Earlier releases --------------------------------------------------------
+
+def _release(root, project, data):
+    """The shape shared by the current manifest and earlier release records."""
+    if not isinstance(data, dict) or data.get("schema") != RELEASE_SCHEMA:
+        raise ReleaseError(f"manifest schema must be {RELEASE_SCHEMA}")
+    candidate, reviews = data.get("candidate"), data.get("reviews")
+    if not (isinstance(candidate, dict) and _matches(SHA1, candidate.get("revision"))
+            and _matches(SHA256, candidate.get("artifact_sha256")) and _text(candidate.get("version"))
+            and _text(candidate.get("artifact")) and isinstance(reviews, dict) and _text(data.get("run"))):
+        raise ReleaseError("manifest needs run, reviews and candidate revision, version, artifact, artifact_sha256")
+    return data["run"], candidate, reviews
+
+
+def _pair(root, project, native, reviews, candidate, failures):
+    """Verify both roles independently and their separation. Returns {role: (blob, report, summary)}."""
+    verified, identities, evidence = {}, [], []
+    for role in ROLES:
+        try:
+            report, summary, identity, executed, blob = _review(
+                root, project, native, role, reviews.get(role), candidate)
+        except ERRORS as exc:
+            failures.append(f"{role}: {exc}")
+            continue
+        verified[role] = (blob, report, summary)
+        identities.append(identity)
+        evidence.append(executed)
+        if report["verdict"] != "pass":
+            failures.append(f"{role}: the review verdict is fail")
+    entries = [reviews[r] for r in ROLES if isinstance(reviews.get(r), dict)]
+    shared = len(entries) == 2 and any(entries[0].get(k) == entries[1].get(k)
+                                       for k in ("task", "dispatch", "commit", "report"))
+    # Some hosts report no process incarnation; only a value that is present can show a shared process.
+    if shared or len(identities) == 2 and any(a and a == b for a, b in zip(*identities)):
+        failures.append("qa and adversarial need separate tasks, dispatches, workers, commits and reports")
+    if len(evidence) == 2 and evidence[0] & evidence[1]:
+        failures.append("qa and adversarial submitted the same executed evidence")
+    return verified
+
+
+def _closures(root, project, revision, current_path, natives, call):
+    """Blockers closed by earlier releases that still verify against Git and native records.
+
+    A release closes an id only for the report versions that already existed when it was recorded,
+    so a defect recorded afterwards reopens it.
+    """
+    covered, unverified, seen = {}, [], set()
+    current = _entry(root, "HEAD", current_path)
+    for commit, blob, path in _history(root, "HEAD", f"{project}/releases"):
+        if blob == current or blob in seen:
+            continue
+        seen.add(blob)
+        try:
+            run, candidate, reviews = _release(
+                root, project, _json(_git(root, "cat-file", "blob", blob), path))
+            if not _ancestor(root, candidate["revision"], revision):
+                continue
+            if run not in natives:
+                natives[run] = _Native(root, run, call)
+            problems = []
+            verified = _pair(root, project, natives[run], reviews, candidate, problems)
+            listed = _listed(report for _, report, _ in verified.values())
+            problems += [f"{key} is open" for key, entries in listed.items()
+                         if any(f["status"] == "open" and _blocking(f) for f in entries)]
+            problems += [f"{key} has a failed retest" for key in _contradictions(listed)]
+            if problems or len(verified) < 2:
+                raise ReleaseError("; ".join(problems) or "both reviews are required")
+        except ERRORS as exc:
+            unverified.append(f"{path} at {commit[:12]}: {exc}")
+            continue
+        known = set(_reports(root, commit, project)) | {b for b, _, _ in verified.values()}
+        for key, entries in listed.items():
+            if all(f["status"] != "open" for f in entries):
+                covered.setdefault(key, set()).update(known)
+    return covered, unverified
+
+
+def _judge(current, earlier, covered, candidate, result):
+    """Combine both current reports with relevant earlier ones. current/earlier map blob -> report."""
+    failures = result["failures"]
+    listed = _listed(current.values())
+    blockers, revisions, closed = set(), {}, set()
     for blob, report in earlier.items():
         if blob in current:
             continue
-        reviewed = report.get("candidate") if isinstance(report.get("candidate"), dict) else {}
-        if (report.get("verdict") == "fail"
-                and all(reviewed.get(k) == candidate[k] for k in ("revision", "artifact_sha256"))):
-            failures.append(f"a failed review of this same candidate stands (task {report.get('task')}); "
-                            "build a new candidate")
+        same = (report.get("verdict") == "fail"
+                and all(_reviewed(report).get(k) == candidate[k] for k in ("revision", "artifact_sha256")))
+        unaddressed = []
         for finding in _findings(report):
-            revisions.setdefault(finding["id"], set()).add(str(finding.get("revision")))
+            key = finding["id"]
+            revisions.setdefault(key, set()).add(str(finding.get("revision")))
+            if blob in covered.get(key, ()):
+                if _blocking(finding):
+                    closed.add(key)
+                continue
             if _blocking(finding):
-                blockers.add(finding["id"])
-    for report in current.values():
-        for finding in _findings(report):
-            listed.setdefault(finding["id"], []).append(finding)
-            if _blocking(finding):
-                blockers.add(finding["id"])
+                blockers.add(key)
+            if same and key not in listed:
+                unaddressed.append(key)
+        if same:
+            result["superseded_failed_reviews"].append(str(report.get("task")))
+        if unaddressed:
+            failures.append(f"{', '.join(unaddressed)}: a review failed this same candidate; "
+                            "list and retest its findings in a current report")
+    blockers.update(key for key, entries in listed.items() if any(_blocking(f) for f in entries))
     for key, entries in sorted(listed.items()):
         if key in revisions and any(f["revision"] not in revisions[key] for f in entries):
             failures.append(f"{key}: the found revision differs from earlier records; ids are permanent")
-        if any(f["status"] == "fixed" for f in entries) and any(f["retest"]["status"] == "failed" for f in entries):
-            failures.append(f"{key}: the reviews disagree; a retest failed")
+    failures.extend(f"{key}: the reviews disagree; a retest failed" for key in _contradictions(listed))
     for key in sorted(blockers):
         entries = listed.get(key)
         if not entries:
-            failures.append(f"{key} was recorded as a blocker earlier and has no retest on this candidate")
-        elif any(f["status"] != "fixed" for f in entries):
+            failures.append(f"{key} was recorded as a blocker earlier and no verified release has closed it")
+        elif any(f["status"] == "open" for f in entries):
             failures.append(f"{key} is an open blocker")
-    return [{"id": key, "severity": f["severity"], "priority": f["priority"], "title": f["title"]}
-            for key, entries in sorted(listed.items()) for f in entries[:1]
-            if any(e["status"] == "open" for e in entries)]
+    result["closed_by_earlier_releases"] = sorted(closed - blockers)
+    result["open_findings"] = [
+        {"id": key, "severity": entries[0]["severity"], "priority": entries[0]["priority"],
+         "title": entries[0]["title"]}
+        for key, entries in sorted(listed.items()) if any(f["status"] == "open" for f in entries)]
+
+
+# --- Working tree ------------------------------------------------------------
+
+def _uncommitted(root, project, artifact):
+    """Production paths that differ from HEAD. Ignored files and local studio state do not count."""
+    local = (f"{project}/", ".studio/local/", ".studio/state/")
+    entries = _git(root, "status", "--porcelain", "-z", "--untracked-files=all", "--no-renames").split(b"\0")
+    paths = [e[3:].decode(errors="replace") for e in entries if e]
+    return [p for p in paths if p != artifact and not p.startswith(local)
+            and not (p.startswith(".studio/") and "/__pycache__/" in p)]
 
 
 # --- Public API --------------------------------------------------------------
@@ -491,11 +629,12 @@ def _judge(current, earlier, candidate, failures):
 def evaluate(root, manifest, run=None, call=None, project_dir="studio-project"):
     """Evaluate a release manifest without changing anything. Never raises for a failed gate."""
     result = {"passed": False, "run": None, "candidate": None, "reviews": {}, "failures": [],
-              "open_findings": [], "hypotheses": [], "untested": [], "risks": [], "untracked_reviews": []}
+              "open_findings": [], "hypotheses": [], "untested": [], "risks": [], "untracked_reviews": [],
+              "resolved_without_change": [], "closed_by_earlier_releases": [],
+              "superseded_failed_reviews": [], "unverified_records": []}
     try:
         _evaluate(Path(root).resolve(), manifest, run, call or orchestration.call, project_dir, result)
-    except (ValueError, OSError, RuntimeError, KeyError, TypeError, AttributeError,
-            subprocess.SubprocessError) as exc:
+    except ERRORS as exc:
         result["failures"].append(str(exc) or type(exc).__name__)
     result["passed"] = not result["failures"]
     return result
@@ -511,17 +650,10 @@ def _evaluate(root, manifest, run, call, project_dir, result):
     committed = _content(root, "HEAD", relative)
     if committed.replace(b"\r\n", b"\n") != path.read_bytes().replace(b"\r\n", b"\n"):
         raise ReleaseError("the manifest differs from its committed version")
-    data = _json(committed, "manifest")
-    if not isinstance(data, dict) or data.get("schema") != RELEASE_SCHEMA:
-        raise ReleaseError(f"manifest schema must be {RELEASE_SCHEMA}")
-    candidate, reviews = data.get("candidate"), data.get("reviews")
-    if not (isinstance(candidate, dict) and _matches(SHA1, candidate.get("revision"))
-            and _matches(SHA256, candidate.get("artifact_sha256")) and _text(candidate.get("version"))
-            and _text(candidate.get("artifact")) and isinstance(reviews, dict) and _text(data.get("run"))):
-        raise ReleaseError("manifest needs run, reviews and candidate revision, version, artifact, artifact_sha256")
-    if run and run != data["run"]:
-        raise ReleaseError(f"the manifest names Run {data['run']}, not the identified Run {run}")
-    result["run"], result["candidate"] = data["run"], candidate
+    run_id, candidate, reviews = _release(root, project_dir, _json(committed, "manifest"))
+    if run and run != run_id:
+        raise ReleaseError(f"the manifest names Run {run_id}, not the identified Run {run}")
+    result["run"], result["candidate"] = run_id, candidate
 
     revision = candidate["revision"]
     if not _ancestor(root, revision, "HEAD"):
@@ -531,40 +663,31 @@ def _evaluate(root, manifest, run, call, project_dir, result):
         changed = [p.decode() for p in later if p and not p.startswith(f"{project_dir}/".encode())]
         if changed:
             failures.append(f"files changed after the candidate: {', '.join(changed[:10])}")
+    dirty = _uncommitted(root, project_dir, candidate["artifact"])
+    if dirty:
+        failures.append(f"uncommitted changes outside {project_dir}/: {', '.join(dirty[:10])}")
     if _artifact_digest(root, candidate["artifact"]) != candidate["artifact_sha256"]:
         failures.append("the artifact on disk does not match candidate artifact_sha256")
 
-    native = _Native(root, data["run"], call)
-    current, identities, evidence = {}, [], []
-    for role in ROLES:
-        try:
-            report, summary, identity, executed, blob = _review(
-                root, project_dir, native, role, reviews.get(role), candidate)
-        except (ValueError, OSError, RuntimeError, KeyError, TypeError, AttributeError,
-                subprocess.SubprocessError) as exc:
-            failures.append(f"{role}: {exc}")
-            continue
+    natives = {run_id: _Native(root, run_id, call)}
+    verified = _pair(root, project_dir, natives[run_id], reviews, candidate, failures)
+    current = {}
+    for role, (blob, report, summary) in verified.items():
         current[blob] = report
-        if report["verdict"] != "pass":
-            failures.append(f"{role}: the review verdict is fail")
         result["reviews"][role] = summary
-        identities.append(identity)
-        evidence.append(executed)
         for field in ("hypotheses", "untested", "risks"):
             result[field].extend({**item, "role": role} for item in report[field])
+        result["resolved_without_change"].extend(
+            {"id": f["id"], "resolution": f["resolution"], "role": role}
+            for f in report["findings"] if f["status"] == "resolved")
 
-    entries = [reviews[r] for r in ROLES if isinstance(reviews.get(r), dict)]
-    shared = [k for k in ("task", "dispatch", "commit", "report")
-              if len(entries) == 2 and entries[0].get(k) == entries[1].get(k)]
-    if shared or len(identities) == 2 and any(a == b for a, b in zip(*identities)):
-        failures.append("qa and adversarial need separate tasks, dispatches, workers, commits and reports")
-    if len(evidence) == 2 and evidence[0] & evidence[1]:
-        failures.append("qa and adversarial submitted the same executed evidence")
-
-    selected = {e.get("task") for e in entries}
-    earlier = _historical(root, project_dir)
-    earlier.update(_other_reviews(root, project_dir, native, selected, failures, result["untracked_reviews"]))
-    result["open_findings"] = _judge(current, earlier, candidate, failures)
+    selected = {e.get("task") for e in reviews.values() if isinstance(e, dict)}
+    earlier = {blob: report for blob, report in _reports(root, "HEAD", project_dir).items()
+               if _in_lineage(root, report, revision)}
+    earlier.update(_other_reviews(root, project_dir, natives[run_id], selected, failures,
+                                  result["untracked_reviews"]))
+    covered, result["unverified_records"] = _closures(root, project_dir, revision, relative, natives, call)
+    _judge(current, earlier, covered, candidate, result)
     if len(current) < 2:
         failures.append("a release needs a verified qa review and a verified adversarial review")
 

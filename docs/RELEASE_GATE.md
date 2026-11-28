@@ -7,11 +7,11 @@ python .studio/scripts/studio.py release-check studio-project/releases/0.1.0.jso
 python .studio/scripts/studio.py release-check studio-project/releases/0.1.0.json --run RUN_ID
 ```
 
-The command prints JSON and exits with `0` when the gate passes and `1` when it fails. `failures` lists the reasons. `open_findings`, `hypotheses`, `untested`, `risks`, and `untracked_reviews` are for the person approving the release to read. `finish --release MANIFEST` applies the same gate before closing a Run; ordinary `finish` is unchanged. Passing the gate does not authorize publication.
+The command prints JSON and exits with `0` when the gate passes and `1` when it fails. `failures` lists the reasons. The other lists are for the person approving the release to read: `open_findings`, `hypotheses`, `untested`, `risks`, `resolved_without_change`, `closed_by_earlier_releases`, `superseded_failed_reviews`, `untracked_reviews`, and `unverified_records`. `finish --release MANIFEST` applies the same gate before closing a Run; ordinary `finish` is unchanged. Passing the gate does not authorize publication.
 
 ## Steps
 
-1. **Director: freeze the candidate.** Commit the source, build the package, and record its SHA-256. The artifact is a non-empty regular file at a relative path inside the project. From here on, commit changes only under `studio-project/`; any other change requires a new candidate.
+1. **Director: freeze the candidate.** Commit the source, build the package, and record its SHA-256. The artifact is a non-empty regular file at a relative path inside the project. From here on, commit changes only under `studio-project/`; any other change requires a new candidate. At release check, the checkout must also have no uncommitted or untracked files outside `studio-project/`. Ignored files, `.studio/local/`, `.studio/state/`, Python caches under `.studio/`, and the artifact itself do not count.
 2. **Director: create two tasks** with roles `qa` and `adversarial` and separate `writes` folders, for example `studio-project/reviews/0.1.0/qa` and `studio-project/reviews/0.1.0/adversarial`. Put the revision, version, artifact path and hash, and every earlier blocker ID in the context. A worktree does not contain ignored build output, so give the absolute path of the artifact. The adversarial task also carries a `playtest` object whose `candidate`, `artifact`, and `artifact_sha256` equal the manifest values.
 3. **Each reviewer: run the build** and write `report.json` and its evidence in the assigned folder. See the [report template](../.studio/templates/adversarial-findings.md).
 4. **Each reviewer: deliver one commit** (not a merge) that contains the report and all new executed evidence and nothing outside the write scope. Use `git add -f` if an ignore rule hides a log.
@@ -137,20 +137,28 @@ Save it under `studio-project/releases/` and commit it.
 }
 ```
 
-All fields shown are required, except that an executed check uses either `command` with `exit_code` or `steps`, and a fixed finding adds `fix_revision` and `retest.check_id`. `retest.status` is `not_run`, `passed`, or `failed`. A check with `kind: "static"` needs only `id`, `description`, `result`, and `finding_ids`.
+All fields shown are required, except that an executed check uses either `command` with `exit_code` or `steps`. A finding has one of three statuses:
+
+| `status` | Meaning | Also required |
+|---|---|---|
+| `open` | Not yet corrected or disproved | |
+| `fixed` | Corrected by a production change | `fix_revision` after the found revision and inside the candidate; a passing `retest` with `check_id` |
+| `resolved` | Addressed without a production change, for example a faulty test setup | `resolution` explaining why; a passing `retest` with `check_id` |
+
+The approver reviews every `resolved` entry, listed in `resolved_without_change`. `retest.status` is `not_run`, `passed`, or `failed`. A check with `kind: "static"` needs only `id`, `description`, `result`, and `finding_ids`.
 
 ## What fails the gate
 
 | Area | Failure |
 |---|---|
-| Candidate | The revision is not in the current branch, files outside `studio-project/` changed after it, or the artifact bytes differ from the recorded hash |
+| Candidate | The revision is not in the current branch, files outside `studio-project/` changed after it or are uncommitted, or the artifact bytes differ from the recorded hash |
 | Native records | Missing role, task or dispatch from another Run, wrong role, not the latest attempt, unsuccessful or manually completed task, `worker_done` from another sender or without the report path and commit SHA |
 | Independence | Shared task, dispatch, worker, commit, report, or identical executed evidence |
 | Delivery | A file outside the write scope, a merge commit, a report or executed log not produced by the delivery commit or changed afterwards |
 | Evidence | Missing, empty, uncommitted, outside `studio-project/`, a URL, a symbolic link or submodule, a Git LFS pointer, a hash mismatch, or an executed check with no log containing the artifact SHA-256 |
 | Report | Schema violation, different candidate, no passing executed check, failed check without a finding, unrun check without an `untested` entry, verdict `fail` |
-| Findings | Open `critical` or `blocker`; `fixed` without a `fix_revision` after the found revision and inside the candidate, or without a passing executed retest on this candidate |
-| History | An earlier blocker not re-listed and retested, a changed found revision, a failed review of the same candidate, a review still running or unreadable |
+| Findings | Open `critical` or `blocker`; `fixed` or `resolved` without its required fields or without a passing executed retest on this candidate |
+| History | An earlier blocker neither retested now nor closed by a verified release, a changed found revision, findings of a failed review of the same candidate left unlisted, a review of this Run still running or unreadable |
 
 Open findings below `critical` and `blocker` do not fail the gate. The approver accepts or rejects them.
 
@@ -158,9 +166,20 @@ Each role is verified on its own, so one clean review never compensates for the 
 
 ## Earlier blockers
 
-The gate collects blockers from the structured fields of every `studio-review/1` report ever committed under `studio-project/reviews/` on any local ref, plus other review deliveries of the same Run. Deleting a file, downgrading severity, or leaving a branch unmerged does not clear an ID. Every such blocker must appear as `fixed` with a passing retest in at least one of the two current reports, and neither may contradict it. This applies to every later release, so each blocker becomes a permanent release regression check. Either role may retest a finding from either role; list it with its original `id`, `origin`, and `revision`.
+A blocker stays open until a verified release closes it. The gate looks for blockers in:
 
-A mistaken `fail` verdict or blocker cannot be edited away. Retest a blocker, or build a new candidate after a failed verdict.
+- `studio-review/1` versions committed under `studio-project/reviews/` in the history of `HEAD` whose reviewed revision is the current candidate or one of its ancestors. Deleting a file or downgrading severity does not clear an ID.
+- Other `qa` and `adversarial` deliveries of the same Run, including ones not yet integrated.
+
+Reports on unrelated branches, and reports about revisions outside the candidate's lineage, are ignored.
+
+To close a blocker, list it with its original `id`, `origin`, and `revision` as `fixed` or `resolved`, with a passing retest. Either role may retest a finding from either role, and neither current report may contradict the other.
+
+**Closure carries forward.** Later releases do not retest a closed blocker. The gate finds earlier manifests in the history of `studio-project/releases/` and verifies each again: its candidate is an ancestor of the current one, both native dispatches and `worker_done` records still check out, the delivered report and evidence are unchanged, both verdicts are `pass`, and neither report leaves a blocker open. A manifest or report written by hand closes nothing. Records that no longer verify appear in `unverified_records` with the reason.
+
+A release closes only what was recorded when its manifest was committed. A blocker reported afterwards, including a regression under the same ID, is open again. Integrate failing reports before committing the manifest that closes them. Keep earlier manifests, reports, evidence, delivery commits, and the Orca Run records; without them, the affected blockers must be retested.
+
+**Reviewing the same candidate again.** A `fail` verdict can be superseded without changing production code, for example after correcting the test setup. The new reports must list every finding of the failed review: blockers as `resolved` with an explanation and a passing retest, others with their current status. The failed task appears in `superseded_failed_reviews`. A failed review without findings gives the gate nothing to compare, so read it before approving.
 
 ## Python interface
 
@@ -179,5 +198,5 @@ release_gate.require(root, manifest, run=run_id)             # raises release_ga
 - The gate checks provenance and consistency. It cannot prove that a log came from really running the build or that manual steps were performed. Review the evidence before approving.
 - Anyone with write access to Git and Orca on this machine can fabricate records. Commits are not signed.
 - Only defects recorded in the report format are tracked. Earlier reviews that submitted no structured report are listed in `untracked_reviews`; read them yourself.
-- History covers refs that still exist in this repository. A shallow clone or a deleted, unmerged branch loses records.
+- History comes from `HEAD` and the identified Run. A shallow clone, a rewritten history, or a rebased candidate loses records or their lineage.
 - `release-check` does not confirm that workers were released; `finish` does.

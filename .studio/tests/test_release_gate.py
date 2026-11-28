@@ -35,6 +35,7 @@ class Studio:
         self.root = root
         self.tasks, self.shows, self.messages, self.workers = {}, {}, [], []
         self.serial = 0
+        self.version, self.base, self.manifest = "0.1.0", BASE, MANIFEST
         self.git("init", "-q", "-b", "main")
         for key, value in (("user.name", "t"), ("user.email", "t@invalid"), ("commit.gpgsign", "false")):
             self.git("config", key, value)
@@ -61,11 +62,20 @@ class Studio:
         return self.git("rev-parse", "HEAD")
 
     def candidate(self):
-        return {"revision": self.revision, "version": "0.1.0", "artifact": ARTIFACT,
+        return {"revision": self.revision, "version": self.version, "artifact": ARTIFACT,
                 "artifact_sha256": self.digest}
 
+    def next_candidate(self, version="0.2.0"):
+        self.write("src/game.py", f"version = {version!r}\n")
+        self.revision = self.commit(f"Candidate {version}")
+        self.write(ARTIFACT, f"built game {version}\n")
+        self.digest = sha((self.root / ARTIFACT).read_bytes())
+        self.version = version
+        self.base = f"studio-project/reviews/{version}"
+        self.manifest = f"studio-project/releases/{version}.json"
+
     def finding(self, key="QA-1", role="qa", **changes):
-        log = f"{BASE}/{role}/run.log"
+        log = f"{self.base}/{role}/run.log"
         data = {"id": key, "origin": role, "title": "Crash on load", "description": "Loading a save crashes.",
                 "severity": "critical", "priority": "blocker", "revision": self.found, "version": "0.0.9",
                 "environment": {"os": "Linux"}, "preconditions": ["A save exists"],
@@ -88,7 +98,7 @@ class Studio:
         n = self.serial
         key = key or role
         task, dispatch, handle = f"task_{n}", f"ctx_{n}", f"structworker_{n}"
-        folder = f"{BASE}/{key}"
+        folder = f"{self.base}/{key}"
         writes = writes or [folder]
         log_path, report_path = f"{folder}/run.log", f"{folder}/report.json"
         log = log if log is not None else f"{self.digest}  {ARTIFACT}\n{role} attempt {n}: ok\n"
@@ -143,7 +153,7 @@ class Studio:
         reviews = reviews or {role: self.review(role) for role in ROLES}
         data = {"schema": "studio-release/1", "run": RUN, "candidate": self.candidate(), "reviews": reviews}
         data.update(changes)
-        self.write(MANIFEST, json.dumps(data, indent=2))
+        self.write(self.manifest, json.dumps(data, indent=2))
         self.commit("Record release manifest")
         return reviews
 
@@ -164,7 +174,7 @@ class Studio:
         raise AssertionError(f"The gate must only read Orca, got {args}")
 
     def evaluate(self, **kwargs):
-        return gate.evaluate(self.root, MANIFEST, call=self.call, **kwargs)
+        return gate.evaluate(self.root, self.manifest, call=self.call, **kwargs)
 
 
 class GateCase(unittest.TestCase):
@@ -461,7 +471,7 @@ class Findings(GateCase):
             self.assertBlocked("qa: ")
 
 
-class History(GateCase):
+class Cycles(GateCase):
     def earlier(self, role="qa", **changes):
         """A previous cycle that found a blocker against an older revision."""
         def edit(report):
@@ -470,6 +480,8 @@ class History(GateCase):
             report["findings"] = [self.s.finding(**changes)]
         return self.s.review(role, key="cycle1", edit=edit)
 
+
+class History(Cycles):
     def test_blocker_cannot_be_dropped(self):
         self.earlier()
         self.s.release()
@@ -488,13 +500,35 @@ class History(GateCase):
         self.one(edit=lambda r: r.update(findings=[self.s.finding(severity="low", priority="low")]))
         self.assertBlocked("QA-1")
 
-    def test_unintegrated_review_branch_counts(self):
-        self.s.git("checkout", "-q", "-b", "worker")
-        self.earlier()
+    def on_side_branch(self, action):
+        self.s.git("checkout", "-q", "-b", "side")
+        action()
         self.s.git("checkout", "-q", "main")
+
+    def test_unrelated_branch_is_ignored(self):
+        self.on_side_branch(self.earlier)
         self.s.tasks.clear()
         self.s.release()
+        self.assertPasses()
+
+    def test_same_run_receipt_counts_even_if_not_integrated(self):
+        self.on_side_branch(self.earlier)
+        self.s.release()
         self.assertBlocked("QA-1.*earlier")
+
+    def test_integrated_report_of_an_unrelated_candidate_is_ignored(self):
+        self.s.git("checkout", "-q", "-b", "side", self.s.found)
+        self.s.write("src/other.py", "x = 1\n")
+        other = self.s.commit("Another product line")
+        self.s.git("checkout", "-q", "main")
+
+        def edit(report):
+            report.update(verdict="fail", findings=[self.s.finding()])
+            report["candidate"]["revision"] = other
+        self.s.review("qa", key="other-line", edit=edit)
+        self.s.tasks.clear()
+        self.s.release()
+        self.assertPasses()
 
     def test_independent_retest_clears_it(self):
         self.earlier()
@@ -516,16 +550,162 @@ class History(GateCase):
         self.one(edit=edit)
         self.assertBlocked("QA-1")
 
-    def test_failed_review_of_same_candidate_stands(self):
-        self.s.review("qa", key="first-try", edit=lambda r: r.update(verdict="fail"))
-        self.s.release()
-        self.assertBlocked("same candidate")
-
     def test_unreadable_prior_review(self):
         old = self.s.review("qa", key="lost", body="done")
         self.assertTrue(old)
         self.s.release()
         self.assertBlocked("prior review")
+
+
+class CarriedClosure(Cycles):
+    """A verified earlier release closes blockers for its descendants."""
+
+    def close_in_first_release(self, **release):
+        self.earlier()
+
+        def edit(report):
+            report["findings"] = [self.s.fixed()]
+            report["checks"][0]["finding_ids"] = ["QA-1"]
+        reviews = {"qa": self.s.review("qa", edit=edit), "adversarial": self.s.review("adversarial")}
+        self.s.release(reviews, **release)
+        return reviews
+
+    def release_next(self):
+        self.s.next_candidate()
+        self.s.release()
+
+    def test_closure_carries_forward(self):
+        self.close_in_first_release()
+        self.assertPasses()
+        self.release_next()
+        self.assertEqual(["QA-1"], self.assertPasses()["closed_by_earlier_releases"])
+
+    def test_unverifiable_record_closes_nothing(self):
+        reviews = self.close_in_first_release()
+        self.release_next()
+        self.s.shows[reviews["adversarial"]["dispatch"]]["projection"]["outcome"] = "failed"
+        result = self.assertBlocked("QA-1.*earlier")
+        self.assertRegex(" ".join(result["unverified_records"]), "0.1.0.json")
+
+    def test_handwritten_record_closes_nothing(self):
+        self.earlier()
+
+        def claim(report):
+            report["findings"] = [self.s.fixed()]
+        fake = {"task": "task_99", "dispatch": "ctx_99", "commit": self.s.revision,
+                "report": f"{BASE}/claim/report.json"}
+        self.s.write(fake["report"], json.dumps({"schema": "studio-review/1", "verdict": "pass",
+                                                 "candidate": self.s.candidate(),
+                                                 "findings": [self.s.fixed()]}))
+        self.s.commit("Claim a fix")
+        self.s.release({"qa": fake, "adversarial": fake})
+        self.s.next_candidate()
+        self.s.release()
+        self.assertBlocked("QA-1.*earlier")
+
+    def test_failing_record_closes_nothing(self):
+        self.earlier()
+
+        def edit(report):
+            report.update(verdict="fail", findings=[self.s.fixed()])
+            report["checks"][0]["finding_ids"] = ["QA-1"]
+        self.s.release({"qa": self.s.review("qa", edit=edit), "adversarial": self.s.review("adversarial")})
+        self.release_next()
+        self.assertBlocked("QA-1.*earlier")
+
+    def test_blocker_recorded_after_closure_reopens(self):
+        self.close_in_first_release()
+        self.s.review("adversarial", key="post-release",
+                      edit=lambda r: r.update(verdict="fail", findings=[self.s.finding()]))
+        self.release_next()
+        self.assertBlocked("QA-1.*earlier")
+
+
+class SameCandidate(GateCase):
+    def first_try(self, **changes):
+        finding = self.s.finding(revision=self.s.revision, **changes)
+        self.s.review("qa", key="first-try", edit=lambda r: r.update(verdict="fail", findings=[finding]))
+
+    def retest(self, **changes):
+        def edit(report):
+            finding = self.s.finding(revision=self.s.revision,
+                                     retest={"status": "passed", "check_id": "C-1"}, **changes)
+            report["findings"] = [finding]
+            report["checks"][0]["finding_ids"] = ["QA-1"]
+        self.one(edit=edit)
+
+    def test_earlier_findings_must_be_addressed(self):
+        self.first_try(severity="high", priority="high")
+        self.s.release()
+        self.assertBlocked("QA-1.*same candidate")
+
+    def test_resolution_without_production_change(self):
+        self.first_try()
+        self.retest(status="resolved", resolution="The test save was truncated by a full disk")
+        result = self.assertPasses()
+        self.assertEqual("QA-1", result["resolved_without_change"][0]["id"])
+
+    def test_resolution_needs_explanation_and_retest(self):
+        self.first_try()
+        self.retest(status="resolved")
+        self.assertBlocked("resolution")
+
+    def test_open_blocker_stays_blocking(self):
+        self.first_try()
+        self.one(edit=lambda r: r.update(findings=[self.s.finding(revision=self.s.revision)]))
+        self.assertBlocked("QA-1 is an open blocker")
+
+
+class WorkingTree(GateCase):
+    def test_uncommitted_production_changes(self):
+        changes = {"modified": lambda: self.s.write("src/game.py", "speed = 9\n"),
+                   "untracked": lambda: self.s.write("src/new.py", "x = 1\n"),
+                   "deleted": lambda: (self.s.root / "src/game.py").unlink(),
+                   "staged": lambda: (self.s.write("src/game.py", "speed = 8\n"), self.s.git("add", "src"))}
+        for name, change in changes.items():
+            with self.subTest(name):
+                self.setUp()
+                self.s.release()
+                change()
+                self.assertBlocked("uncommitted")
+
+    def test_local_overrides_and_project_notes_are_ignored(self):
+        self.s.release()
+        self.s.write(".studio/local/team.yaml", "{}\n")
+        self.s.write(".studio/state/session.json", "{}\n")
+        self.s.write(".studio/scripts/__pycache__/studio.cpython.pyc", "cache")
+        self.s.write("studio-project/status.md", "draft\n")
+        self.assertPasses()
+
+    def test_untracked_artifact_is_not_a_source_change(self):
+        self.s.write(".gitignore", "")
+        self.s.git("add", ".gitignore")
+        self.s.git("commit", "-q", "-m", "Stop ignoring builds")
+        self.s.revision = self.s.git("rev-parse", "HEAD")
+        self.s.commit = lambda message: (self.s.git("add", "studio-project"),
+                                         self.s.git("commit", "-q", "-m", message),
+                                         self.s.git("rev-parse", "HEAD"))[-1]
+        self.s.release()
+        self.assertPasses()
+
+
+class Hosts(GateCase):
+    def test_missing_process_incarnation(self):
+        self.s.release()
+        for show in self.s.shows.values():
+            del show["dispatch"]["processIncarnation"]
+        self.assertPasses()
+
+    def test_same_worker_handle(self):
+        reviews = {role: self.s.review(role) for role in ROLES}
+        handle = self.s.shows[reviews["qa"]["dispatch"]]["dispatch"]["assigneeHandle"]
+        self.s.shows[reviews["adversarial"]["dispatch"]]["dispatch"].update(
+            assigneeHandle=handle, processIncarnation=None)
+        self.s.messages[1]["from_handle"] = handle
+        task = self.s.tasks[reviews["adversarial"]["task"]]
+        task["result"] = json.dumps({**json.loads(task["result"]), "reportedBy": handle})
+        self.s.release(reviews)
+        self.assertBlocked("separate")
 
 
 class Interface(GateCase):

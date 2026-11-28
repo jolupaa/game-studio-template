@@ -15,8 +15,9 @@ Submit one `report.json` in your assigned write folder, with its logs and captur
 - List everything you did not exercise in `untested`, and what could still go wrong in `risks`.
 - Finding IDs start with `ADV-`, are permanent, and are never reused. `revision` is where the defect was first found.
 - Severity: `critical` (progress blocker, corruption, data loss), `high`, `medium`, `low`. Priority: `blocker`, `high`, `medium`, `low`. An open `critical` or `blocker` finding stops the release.
-- To close a finding, set `status: "fixed"`, `fix_revision`, and `retest` pointing to a passing executed check that lists the finding.
-- Re-list every earlier blocker named in your task with its retest on this candidate.
+- To close a finding corrected in production, set `status: "fixed"`, `fix_revision`, and `retest` pointing to a passing executed check that lists the finding.
+- To close one that needs no production change, set `status: "resolved"`, explain why in `resolution`, and add the same passing `retest`.
+- Re-list every open blocker named in your task, and every finding of an earlier failed review of this same candidate, with its original `id`, `origin`, and `revision`.
 - Report `"verdict": "fail"` when the candidate should not ship. That still counts as a finished task.
 
 ## Report
