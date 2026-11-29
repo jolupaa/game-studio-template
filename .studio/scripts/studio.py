@@ -10,9 +10,11 @@ import sys
 
 import configuration
 import engine_tools
+import gameplay_replay
 import integrations
 import lifecycle
 import orchestration
+import release_gate
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,7 +24,8 @@ def validate(root, online=False):
     team, settings = configuration.load_config(root)
     result = {"roles": {k: {f: r[f] for f in ("provider", "model", "effort")}
                         for k, r in team.items()}, "max_workers": settings["max_workers"],
-              "role_skills": {key: role["skills"] for key, role in team.items()}}
+              "role_skills": {key: role["skills"] for key, role in team.items()},
+              "playtest_budget": settings["playtest_budget"]}
     for name in ("communication", "orchestration", "delegation", "security", "git", "quality"):
         if not (root / ".studio/protocols" / (name + ".md")).is_file():
             raise ValueError(f"Falta el protocolo {name}")
@@ -76,6 +79,8 @@ def main():
     lifecycle.register(sub, engine_tools=engine_tools)
     integrations.register(sub)
     orchestration.register(sub)
+    gameplay_replay.register(sub)
+    release_gate.register(sub)
     args = parser.parse_args()
     if hasattr(args, "handler"):
         return args.handler(args)
