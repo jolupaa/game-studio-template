@@ -3,6 +3,7 @@
   "max_retries": 2,
   "retry_backoff_seconds": 10,
   "task_timeout_minutes": 45,
+  "playtest_budget": {"max_cases": 20, "max_actions": 200, "wall_seconds": 60, "memory_mib": 512, "output_kib": 256},
   "state_dir": ".studio/state",
   "project_dir": "studio-project",
   "git": {"worker_commits": true, "auto_push": false},

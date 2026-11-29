@@ -25,7 +25,7 @@ class ConfigurationTests(unittest.TestCase):
         (self.studio / "agents").mkdir()
         for filename in ("team.yaml", "settings.yaml"):
             shutil.copyfile(STUDIO / filename, self.studio / filename)
-        for role in ("director", "designer", "developer", "artist", "qa"):
+        for role in config.ROLE_NAMES:
             (self.studio / "agents" / f"{role}.md").write_text(role, encoding="utf-8")
 
     def override(self, filename, value):
@@ -39,8 +39,10 @@ class ConfigurationTests(unittest.TestCase):
             "developer": ("Technical Director & Gameplay Developer", "sonnet", "medium"),
             "artist": ("Art & Content Director", "sonnet", "medium"),
             "qa": ("QA Engineer & Playtester", "gpt-6.2-sol", "medium"),
+            "adversarial": ("Adversarial Playtester & Game Exploit Specialist", "gpt-6.2-astra", "high"),
         }
-        providers = {"director": "codex", "designer": "claude", "developer": "claude", "artist": "claude", "qa": "codex"}
+        providers = {"director": "codex", "designer": "claude", "developer": "claude", "artist": "claude",
+                     "qa": "codex", "adversarial": "codex"}
         self.assertEqual(set(team), set(expected))
         for role, record in team.items():
             self.assertEqual((record["name"], record["model"], record["effort"]), expected[role])
@@ -69,7 +71,7 @@ class ConfigurationTests(unittest.TestCase):
         self.override("team.yaml", {"qa": {"skills": ["custom-playtest"]}})
         team, _ = config.load_config(self.root)
         self.assertEqual(team["qa"]["skills"], ["custom-playtest"])
-        self.assertEqual(len({tuple(role["skills"]) for role in team.values()}), 5)
+        self.assertEqual(len({tuple(role["skills"]) for role in team.values()}), 6)
         self.override("team.yaml", {"qa": {"skills": ["../outside"]}})
         with self.assertRaises(config.ConfigError):
             config.load_config(self.root)

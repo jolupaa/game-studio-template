@@ -39,8 +39,8 @@ class DistributionTest(unittest.TestCase):
             self.assertFalse((host / ".mcp.json").exists())
             self.cli(ROOT, "install", host, "--apply")
             config = json.loads(self.cli(host, "validate"))
-            self.assertEqual(len(config["roles"]), 5)
-            self.assertEqual(len({tuple(skills) for skills in config["role_skills"].values()}), 5)
+            self.assertEqual(len(config["roles"]), 6)
+            self.assertEqual(len({tuple(skills) for skills in config["role_skills"].values()}), 6)
             for role, skills in config["role_skills"].items():
                 self.assertTrue(skills, role)
                 bundled = [s for s in skills if (host / ".claude/skills" / s / "SKILL.md").is_file()]

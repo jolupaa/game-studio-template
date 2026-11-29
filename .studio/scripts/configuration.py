@@ -21,6 +21,7 @@ ROLE_NAMES = {
     "developer": "Technical Director & Gameplay Developer",
     "artist": "Art & Content Director",
     "qa": "QA Engineer & Playtester",
+    "adversarial": "Adversarial Playtester & Game Exploit Specialist",
 }
 PROVIDERS = {"codex", "claude"}
 EFFORTS = ("low", "medium", "high", "xhigh", "max", "ultra")
@@ -200,8 +201,14 @@ def _validate_settings(root, settings):
         "task_timeout_minutes": (1, 1440),
     }
     paths = {"state_dir": ".studio/state", "project_dir": "studio-project"}
-    extra = {"memory", "autonomy", "production"}
+    extra = {"memory", "autonomy", "production", "playtest_budget"}
     _keys(settings, set(booleans) | set(integers) | set(paths) | extra, "settings")
+    budget = settings["playtest_budget"]
+    bounds = {"max_cases": (1, 256), "max_actions": (1, 1024), "wall_seconds": (1, 600),
+              "memory_mib": (64, 8192), "output_kib": (1, 8192)}
+    _keys(budget, set(bounds), "settings.playtest_budget")
+    for key, (minimum, maximum) in bounds.items():
+        _integer(budget[key], minimum, maximum, f"settings.playtest_budget.{key}")
     for key, policy in booleans.items():
         _boolean_fields(settings[key], policy, f"settings.{key}")
     for key, (minimum, maximum) in integers.items():

@@ -78,5 +78,21 @@
     "activation": "on-demand",
     "restrictions": ["Record the steps and evidence. Restrict edits to the assigned QA files."],
     "max_instances": 2
+  },
+  "adversarial": {
+    "name": "Adversarial Playtester & Game Exploit Specialist",
+    "provider": "codex",
+    "model": "gpt-6.2-astra",
+    "effort": "high",
+    "preferred": {"provider": "codex", "label": "GPT-6.2 Astra"},
+    "fallback": null,
+    "instructions": ".studio/agents/adversarial.md",
+    "responsibilities": ["Challenge gameplay assumptions on an executable candidate, preserve evidence and independently retest corrections."],
+    "permissions": {"workspace_write": true, "local_commit": true, "orchestrate": false, "publish": false, "additional_cost": false},
+    "tools": ["read", "edit", "git", "shell", "test", "browser"],
+    "mode": "worker",
+    "activation": "on-demand",
+    "restrictions": ["Use authorized local builds and disposable fixtures. Write only assigned tests, evidence and reports. Return production fixes to their owner."],
+    "max_instances": 1
   }
 }
