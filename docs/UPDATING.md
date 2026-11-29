@@ -11,6 +11,8 @@ The command reads the distribution from the commit at `HEAD`. The distribution i
 
 Version 2.1 adds project skills and MCP configuration for Claude Code and Codex. The update preview shows the files and engine packages it will install. Apply with `--skip-downloads` if runtime downloads should wait, then run `python .studio/scripts/studio.py setup` in the game repository to finish. [Engine tools](ENGINE_TOOLS.md)
 
+Version 2.2 adds the `adversarial` role, its 12 skills, the release gate, and gameplay replay. See [Upgrading to 2.2](#upgrading-to-22).
+
 ## Managed files and conflicts
 
 The updater compares the SHA-256 hashes in the game's manifest with the current files and the incoming version. It updates or removes a file when its contents still match the installed version. If the template leaves the file unchanged, the updater keeps local edits. It can also accept a file that already matches the incoming version.
@@ -38,3 +40,12 @@ Projects with local overrides need three additional steps.
 3. Run `python .studio/scripts/studio.py validate --online` from the game repository. Check that the reported provider and model match your choices for each role.
 
 The updater preserves project-owned README files. Review any role descriptions you copied into your game's README.
+
+## Upgrading to 2.2
+
+Preview and apply the update as described above. The update installs `.studio/agents/adversarial.md`, the 12 adversarial skills for both clients, and the default `playtest_budget` settings. It keeps skills that already exist in the project under the same ID. If the project already has a skill called `property-based-testing` or `mutation-testing`, that skill stays in place and the studio's copy is not installed.
+
+1. If `.studio/local/team.yaml` assigns roles to one provider only, add `adversarial` with the same provider, model, and effort. For example, `{"adversarial": {"provider": "claude", "model": "opus", "effort": "high"}}`.
+2. Run `python .studio/scripts/studio.py validate --online` and check that it reports six roles and lists the adversarial skills under `role_skills`.
+3. For the next release, create the Run with `run OBJECTIVE --release-candidate` and follow the [release gate](RELEASE_GATE.md). Runs created before 2.2 close with ordinary `finish`.
+4. `gameplay-replay` needs Linux with bubblewrap and prlimit. Other hosts exit with status 3 and the reason. The rest of the studio works without them. [Gameplay replay](GAMEPLAY_REPLAY.md)

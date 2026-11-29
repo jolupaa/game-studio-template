@@ -6,7 +6,7 @@ A performance budget or regression with the scene, device, and configuration ide
 
 1. Measure the baseline on a representative build. Record the profiling tool, reproduction steps, samples, revision, and target metric.
 2. Identify the highest cost. Make a measurable change and document any quality or memory trade-off.
-3. Compare results using the same test steps, device, and configuration. Work with QA to check the impact on stability and the player experience.
+3. Compare results using the same test steps, device, and configuration. Work with QA to check the impact on stability and the player experience. If the change touches physics, pooling, or the architecture, add an adversarial stress or soak pass with the matching triggers.
 
 **Exit criteria**
 

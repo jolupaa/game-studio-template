@@ -11,10 +11,11 @@ The defaults are in `.studio/team.yaml` and `.studio/settings.yaml`. Use `.studi
 | `developer` | Technical Director & Gameplay Developer | `claude/sonnet` | `medium` | `gpt-6.2-sol`, `medium` |
 | `artist` | Art & Content Director | `claude/sonnet` | `medium` | `gpt-6.2-sol`, `medium` |
 | `qa` | QA Engineer & Playtester | `codex/gpt-6.2-sol` | `medium` | None |
+| `adversarial` | Adversarial Playtester | `codex/gpt-6.2-astra` | `high` | None |
 
 `claude` is the Orca provider ID for Claude Code. `opus` and `sonnet` are Claude Code model aliases, listed as Opus 5.5 and Sonnet 5.5 when checked with Claude Code 2.1.332. The model an alias resolves to can change with Claude Code releases and by account.
 
-Each role keeps its name and its instruction file at `.studio/agents/{role}.md`. The director occupies one coordinator instance. The other roles start on demand. The default shared limit is three additional workers. Each role also has its own instance limit, responsibilities, permissions, tools, and restrictions. These settings guide the coordinator. Runtime access depends on Orca and the provider.
+Each role keeps its name and its instruction file at `.studio/agents/{role}.md`. The director occupies one coordinator instance. The other roles start on demand. The adversarial playtester runs at most one instance at a time and works independently of QA. [Adversarial testing](ADVERSARIAL_SKILLS.md) The default shared limit is three additional workers. Each role also has its own instance limit, responsibilities, permissions, tools, and restrictions. These settings guide the coordinator. Runtime access depends on Orca and the provider.
 
 The effective settings are `provider`, `model`, and `effort`. The `preferred.label` field is the display name of the preference. The `fallback` field records a Codex target for the roles that use Claude Code. The new settings are validated before launch.
 
@@ -38,11 +39,21 @@ The fallback is manual. If Claude Code is unavailable or its subscription limit 
 
 Run `python .studio/scripts/studio.py validate --online` after any change. Remove the override to return to the defaults.
 
+Model choices belong to the role. A task contract has no `provider`, `model`, or `effort` field and cannot override them; every task for a role launches with that role's effective settings. To run the adversarial playtester on Claude Code instead, change the role:
+
+```json
+{
+  "adversarial": {"provider": "claude", "model": "opus", "effort": "high"}
+}
+```
+
+Keep QA and the adversarial playtester on separate sessions even when they share a provider; the release gate checks that their tasks, dispatches, workers, and evidence are distinct.
+
 ## Role skills
 
 Run `python .studio/scripts/studio.py validate` to list the skill IDs assigned to each role under `role_skills`. The director receives its list on startup. Each specialist receives its list in the Orca task contract. The skills are discoverable by both clients in the project, so a role can keep its specializations when you switch its provider.
 
-To change the selection for one agent, edit `.studio/local/team.yaml`. A `skills` list replaces that role's entire default list. This example gives QA the Godot headless testing and export skills.
+To change the selection for one agent, edit `.studio/local/team.yaml`. A `skills` list replaces that role's entire default list. The `adversarial` role receives the 12 adversarial pack skills plus the bundled engine, save, physics, multiplayer, input, data, and genre skills they name, listed as `REUSED_BY_ADVERSARIAL` in `.studio/scripts/engine_skills.py`. Those shared skills keep their primary role. This example gives QA the Godot headless testing and export skills.
 
 ```json
 {
@@ -64,10 +75,18 @@ Each provider uses the sign-in stored by its own CLI on the machine that runs th
 ## Settings
 
 - `max_workers` sets the total number of workers in addition to the director. It defaults to three. Adjust it and a role's `max_instances` when the project needs a different level of concurrency. `max_retries` specifies the number of retries after the initial attempt. `retry_backoff_seconds` specifies the wait in seconds, and `task_timeout_minutes` sets the deadline in minutes.
-- `git.worker_commits` authorizes local commits by workers with the corresponding role permission. `review` configures director review and the QA step before release.
+- `git.worker_commits` authorizes local commits by workers with the corresponding role permission. `review` configures director review and the QA step before release. `release-check` and `finish --release` always require both a QA review and an adversarial review of the candidate, whatever these settings say. [Release gate](RELEASE_GATE.md)
 - `integrations.orca` and `integrations.github` specify which integrations are enabled. External and destructive actions still require approval. Policy disables `git.auto_push`, the publishing permission for every role, and additional spending.
 - `memory.enabled` enables local project records. `memory.scope` accepts `studio` and `project`. `autonomy` accepts `supervised` and `delegated`, with `supervised` as the default.
 - `production.engine` accepts an engine name or `null` if the choice is pending. `production.target_platforms` lists preferred platforms and starts empty. `production.asset_policy` accepts `original_only` and `original_or_licensed`. These preferences inform the production brief.
+- `playtest_budget` limits each `gameplay-replay` run with five positive integers: `max_cases` (20 cases per trace), `max_actions` (200 actions per case), `wall_seconds` (60 seconds for all cases together, also the CPU limit per process), `memory_mib` (512 MiB of address space per process), and `output_kib` (256 KiB of output for all cases together). Too many cases or actions refuse the trace; running out of time or output stops the current case and marks the rest `not_run`. Raise a value in `.studio/local/settings.yaml` only for a larger, trusted local game. [Gameplay replay](GAMEPLAY_REPLAY.md)
+
+```json
+{
+  "playtest_budget": {"max_cases": 20, "max_actions": 200, "wall_seconds": 60, "memory_mib": 512, "output_kib": 256}
+}
+```
+
 - `state_dir` points to `.studio/state` and `project_dir` to `studio-project`. The template fixes these relative paths. The configuration, its instruction files, and both paths must be within the repository root and free of symbolic links.
 
 ## Python interface
