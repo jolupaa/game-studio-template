@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -121,6 +122,13 @@ class Project(unittest.TestCase):
 class Contract(Project):
     def check(self, job):
         return orca.contract(job, self.team)
+
+    def test_documented_contract_is_accepted(self):
+        guide = Path(__file__).resolve().parents[2] / "docs/ORCHESTRATION.md"
+        blocks = re.findall(r"```json\n(.+?)\n```", guide.read_text(), re.DOTALL)
+        jobs = [json.loads(block) for block in blocks]
+        job, = (job for job in jobs if job.get("role") == "adversarial")
+        self.assertEqual("release", orca.contract(job, self.team)["playtest"]["trigger"])
 
     def test_adversarial_requires_playtest(self):
         self.assertEqual(self.playtest(), self.check(self.job())["playtest"])

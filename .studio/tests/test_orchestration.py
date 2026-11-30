@@ -43,6 +43,15 @@ class DispatchPolicy(unittest.TestCase):
         self.assertEqual(self.job, orca.eligible(self.task, {"a": self.task}, rows,
                          self.team, self.settings, "dispatch-b"))
 
+    def test_stopped_subscription_attempt_can_retry_with_another_provider(self):
+        self.task["status"] = "blocked"
+        row = {"taskId": "a", "dispatchId": "previous", "state": "stopped"}
+        self.assertEqual(self.job, orca.eligible(self.task, {"a": self.task}, [row],
+                                                self.team, self.settings, "previous"))
+        row["state"] = "ready"
+        with self.assertRaises(ValueError):
+            orca.eligible(self.task, {"a": self.task}, [row], self.team, self.settings, "previous")
+
     def test_run_and_role_limits(self):
         tasks = {str(i): self.make_task(str(i), {**self.job, "writes": []}) for i in range(3)}
         active = [{"taskId": k, "state": "ready"} for k in tasks]

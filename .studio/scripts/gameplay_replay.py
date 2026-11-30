@@ -317,7 +317,17 @@ def replay(root, game, trace, budget):
 
 def handle(args):
     try:
-        settings = configuration.load_config(ROOT)[1]
+        settings_root = ROOT
+        if args.budget_from:
+            settings_root = args.budget_from.resolve()
+            def repository(checkout):
+                result = _git(checkout, "rev-parse", "--git-common-dir")
+                if result.returncode:
+                    raise ReplayError("The budget checkout must be a worktree of this project.")
+                return (checkout / os.fsdecode(result.stdout).strip()).resolve()
+            if repository(ROOT) != repository(settings_root):
+                raise ReplayError("The budget checkout belongs to a different project.")
+        settings = configuration.load_config(settings_root)[1]
         result = replay(ROOT, args.game, args.trace, settings.get("playtest_budget"))
     except UnsupportedHost as error:
         print(f"gameplay-replay: unsupported host: {error}", file=sys.stderr)
@@ -335,4 +345,6 @@ def register(subparsers) -> None:
                                    help="Replay player actions against a Python game in a sandbox")
     parser.add_argument("game", help="Git-tracked .py file, relative to the project root")
     parser.add_argument("trace", help='JSON file: {"cases": [["action", ...], ...]}')
+    parser.add_argument("--budget-from", type=Path, metavar="DIRECTOR_CHECKOUT",
+                        help="Read the effective budget from the director's worktree of this project")
     parser.set_defaults(handler=handle)

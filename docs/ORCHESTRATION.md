@@ -33,7 +33,7 @@ Model choices come from the role's effective configuration. A contract cannot se
 
 ## Adversarial tasks
 
-Assign the `adversarial` role when a change carries risk, and always for a release candidate. The contract adds a `playtest` object. `triggers` names the risks that justify the task, using these values: `mechanic`, `integration`, `progression`, `save`, `physics`, `economy`, `multiplayer`, `architecture`, `release`, and `defect`. `phase` is `discovery` for a first pass and `retest` for checking fixes. For a release candidate, `candidate` is the 40-character revision, `artifact` is the repository-relative path of the regular file under test, and `artifact_sha256` is its 64-character hash. All three must equal the release manifest.
+Assign the `adversarial` role when a change carries risk, and always for a release candidate. The contract adds a `playtest` object. `trigger` names the primary reason for the task. Choose one of: `mechanic`, `integration`, `progression`, `save`, `physics`, `economy`, `multiplayer`, `architecture`, `release`, and `defect`. `phase` is `discovery` for a first pass and `retest` for checking fixes. Every adversarial task supplies the candidate and artifact. `candidate` is the 40-character revision, `artifact` is the repository-relative path of the regular file under test, and `artifact_sha256` is its 64-character hash. For a release, all three must match the manifest.
 
 ```json
 {
@@ -50,7 +50,7 @@ Assign the `adversarial` role when a change carries risk, and always for a relea
   "verification": "release-check reads the report and evidence.",
   "playtest": {
     "phase": "discovery",
-    "triggers": ["release", "save", "economy"],
+    "trigger": "release",
     "candidate": "1111111111111111111111111111111111111111",
     "artifact": "build/game.zip",
     "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222"

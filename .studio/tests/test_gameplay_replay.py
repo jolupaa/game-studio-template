@@ -252,6 +252,22 @@ class CommandLineTest(Project):
         self.assertEqual((3, ""), (code, out))
         self.assertIn("bwrap", err)
 
+    def test_worker_reads_director_budget_only_from_the_same_repository(self):
+        self.write("game/main.py", "print(1)")
+        self.git("-c", "user.name=Studio", "-c", "user.email=test@example.invalid", "commit", "-qm", "Game")
+        director = self.base / "director"
+        self.git("worktree", "add", "--detach", str(director))
+        argv = ["gameplay-replay", "game/main.py", str(self.trace({"cases": [["a", "b"]]})),
+                "--budget-from", str(director)]
+        code, _, err = self.run_cli(argv, budget={**BUDGET, "max_actions": 1})
+        self.assertEqual(code, 2)
+        self.assertIn("actions", err)
+        unrelated = self.base / "other"
+        subprocess.run(["git", "init", "-q", str(unrelated)], check=True)
+        code, _, err = self.run_cli([*argv[:-1], str(unrelated)])
+        self.assertEqual(code, 2)
+        self.assertIn("different project", err)
+
     @sandboxed
     def test_evidence_is_json_and_the_exit_code_reports_the_cases(self):
         self.write("game/main.py", "import sys\nsys.exit(input() == 'bad')")

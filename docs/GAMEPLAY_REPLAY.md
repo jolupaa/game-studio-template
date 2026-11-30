@@ -23,6 +23,11 @@ Linux, `/usr/bin/bwrap` (bubblewrap 0.8 or later), `/usr/bin/prlimit` (util-linu
 
 `settings.playtest_budget` supplies five positive integers:
 
+Orca worktrees have separate ignored `.studio/local/` overrides. Use the
+`--budget-from DIRECTOR_CHECKOUT` supplied in the adversarial task to load the
+director's effective limits. The runner checks that both worktrees share a Git
+repository. It snapshots the game from the worker's own checkout.
+
 | Key | Applies to |
 |---|---|
 | `max_cases` | Cases in a trace |

@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import subprocess
 import tempfile
 import uuid
@@ -152,6 +153,8 @@ def playtest_prompt(root, job, settings):
     where = (f"{artifact} in your worktree" if tracked else
              f"{root / artifact} (in the director's checkout; Git does not carry it to your worktree)")
     return ("\nPlaytest budget (hard limits): " + json.dumps(budget, sort_keys=True)
+            + "\nFor gameplay-replay in your worktree append --budget-from " + shlex.quote(str(root))
+            + " to apply the director's local settings. Honor the tighter limit if a budget changes."
             + f"\nCandidate artifact, read-only: {where}. Do not modify, rebuild or write beside it;"
             + " verify its SHA-256 before testing and run copies if the game writes next to itself.")
 
@@ -222,7 +225,7 @@ def overlaps(left, right):
 
 
 def settled(worker):
-    return (worker.get("outcome") or worker.get("state")) in ("succeeded", "failed", "cancelled")
+    return (worker.get("outcome") or worker.get("state")) in ("succeeded", "failed", "cancelled", "stopped")
 
 
 def inventory(root, run):
@@ -245,7 +248,8 @@ def eligible(task, tasks, workers, team, settings, retry):
     attempts = [w for w in workers if w["taskId"] == task["id"]]
     if retry:
         # Orca lists attempts newest first. Settled tasks may omit dispatch_id.
-        if (task["status"] != "failed" or not attempts or retry != attempts[0].get("dispatchId")
+        stopped = task["status"] == "blocked" and attempts and attempts[0].get("state") == "stopped"
+        if (not (task["status"] == "failed" or stopped) or not attempts or retry != attempts[0].get("dispatchId")
                 or len(attempts) > settings["max_retries"] or any(not settled(w) for w in attempts)):
             raise StudioError("Reintento sin fallo confirmado, Dispatch incorrecto o límite agotado.")
     elif task["status"] not in ("ready", "pending") or attempts:
