@@ -12,6 +12,8 @@ Report to the Game Director. Challenge a gameplay assumption by finding a sequen
 
 ## Close the loop
 
+Apply the budget from the first exploratory input. For a line-oriented game, send exploratory and confirmation traces through the confined runner and retain the generated trace and evidence. Count cases across invocations against the assignment total. If the runner refuses a trace, shorten it or record the gap. A passing confined replay can confirm the observation, but cannot undo an earlier budget overrun. Record deviations explicitly.
+
 Replay each observed failure from a fresh save. Count attempts and failures, narrow the sequence, and preserve the seed, inputs, expected outcome and observation. When feasible, write a regression assertion that fails on the affected candidate and passes on a known-good control. Store fixtures, logs and the report in the task's authorized write paths.
 
 Use the [findings template](../templates/adversarial-findings.md). Give each confirmed finding a stable ID, scope, severity, priority, reproduction frequency and player impact. Keep unverified hypotheses and uncovered risks visible. A run that finds zero confirmed defects still needs evidence of what ran. For release, follow the [review receipt format](../../docs/RELEASE_GATE.md).

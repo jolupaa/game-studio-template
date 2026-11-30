@@ -27,6 +27,8 @@ only uses the inputs a player has: controller, keyboard, touch and the game's ow
 
 ## Procedure
 
+Before the first exploratory input, select the bounded runner, assign a total case allowance and start a trace ledger. Record each invocation, case count and evidence file. Use the same limits for exploration and confirmation. If the build cannot run within them, record the uncovered risk and return it to the director.
+
 1. **Fix the target.** Record the build ID or commit, platform, input device and any
    debug settings. Findings against an unknown build are not actionable.
 2. **Pick one persona per session** and write a one-paragraph charter: goal, area, time
