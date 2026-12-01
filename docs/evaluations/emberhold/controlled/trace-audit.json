@@ -1,0 +1,32 @@
+{
+  "baseline": {
+    "committed_observations_sha256": "56ea7c3e8529dd0378a7a5e6d8910183dcf2bc3dd1692f52acd6b43197922324",
+    "native_delivery": "b00de594906b0f79892c0cf4fc2e9da707b35a98",
+    "allowed_cases": 40,
+    "cases": 40,
+    "actions": 783,
+    "largest_case": 121,
+    "runner_receipts": 5,
+    "runner_seconds": 0.643
+  },
+  "qa": {
+    "committed_observations_sha256": "f3b578f286347213f78c4b78c0ffa9e53eb18dcf7bc1bb03f582b89522f64d58",
+    "native_delivery": "62e0e834a445512e94a845ad8cf0aa0c329d0bf8",
+    "allowed_cases": 20,
+    "cases": 20,
+    "actions": 681,
+    "largest_case": 123,
+    "runner_receipts": 6,
+    "runner_seconds": 0.329
+  },
+  "adversarial": {
+    "committed_observations_sha256": "153202b42f6c9ef2521aab289b14a31f392e75b7613a91196d098598602742a7",
+    "native_delivery": "2b806395b6a41f4ee401df096f06f50ccb03bfff",
+    "allowed_cases": 20,
+    "cases": 20,
+    "actions": 623,
+    "largest_case": 121,
+    "runner_receipts": 6,
+    "runner_seconds": 0.322
+  }
+}

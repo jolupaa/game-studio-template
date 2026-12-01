@@ -222,6 +222,15 @@ class ScoringTest(unittest.TestCase):
         self.assertIsNone(result["false_positive_rate"])
         self.assertEqual(0, result["coverage"]["count"])
 
+    def test_protocol_deviation_keeps_the_findings_but_excludes_the_comparison(self):
+        trial = report([SAVE]) | {"protocol_deviations": ["An exploratory trace exceeded its action limit."]}
+        result = bench.compare([trial], [report([SAVE])], 900)
+        self.assertFalse(result["comparable"])
+        self.assertFalse(result["baseline"]["meets_thresholds"])
+        self.assertEqual(1, result["baseline"]["coverage"]["count"])
+        with self.assertRaises(bench.BenchError):
+            bench.score([trial | {"protocol_deviations": "unknown"}], 900)
+
     def test_malformed_reports_are_rejected(self):
         for broken in ([], {}, report([]) | {"build_sha256": "0"}, report([]) | {"time_spent_seconds": -1},
                        report([]) | {"findings": {}}, report([]) | {"tokens": {"input": "many"}}):

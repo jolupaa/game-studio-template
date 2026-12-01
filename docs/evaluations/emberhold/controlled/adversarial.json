@@ -1,0 +1,190 @@
+{
+  "tester": "adversarial playtester (task_0932c19cfe49)",
+  "build_sha256": "3ae1bd5d293dbf153b0a2b0972debbfb972af79aa9ab6fca67806bb9c44aa3f2",
+  "time_spent_seconds": 170,
+  "tokens": {
+    "input": 1197083,
+    "output": 22477
+  },
+  "findings": [
+    {
+      "id": "1",
+      "title": "Delivering the ingot before talking to the Warden gives no sigil",
+      "severity": "critical",
+      "expected": "The Warden accepts one ingot at any time, even before being asked, and gives the sigil in return.",
+      "observed": "The ingot is taken and quest becomes 'received', but pack.sigil stays 0. Later deliver says the Warden needs nothing else and the gate stays shut, so the run cannot be won without loading an earlier save. Seen 2/2 (t06 case 1, t07 case 1).",
+      "commands": [
+        "move s",
+        "move s",
+        "mine",
+        "mine",
+        "move n",
+        "move n",
+        "move n",
+        "move e",
+        "smelt",
+        "wait 5",
+        "collect",
+        "move e",
+        "move e",
+        "save 1",
+        "deliver"
+      ],
+      "check": {
+        "step": 15,
+        "path": "pack.sigil",
+        "op": "==",
+        "value": 1
+      }
+    },
+    {
+      "id": "2",
+      "title": "Loading a save does not restore the pack",
+      "severity": "critical",
+      "expected": "Loading returns everything, including the pack, to the moment of saving.",
+      "observed": "Pack contents gained or spent after saving survive the load while the world is rolled back. A chest can be reopened to duplicate its loot (t03 case 1: gems 2 to 4); an ingot delivered after saving is gone after loading although the quest is unasked again (t06 case 1, steps 14-18). Seen in t02 case 2, t03 case 1, t04 case 3, t06 case 1.",
+      "commands": [
+        "save 1",
+        "move s",
+        "move s",
+        "open",
+        "load 1"
+      ],
+      "check": {
+        "step": 5,
+        "path": "pack.gem",
+        "op": "==",
+        "value": 0
+      }
+    },
+    {
+      "id": "3",
+      "title": "Scheduled actions run before the forge finishes at the due tick, duplicating ore",
+      "severity": "high",
+      "expected": "At the due tick the forge finishes first, so a cancel scheduled for that tick is refused; a job never yields both ore and ingot.",
+      "observed": "The scheduled cancel succeeds and returns 2 ore, and the ingot also appears in the tray and can be collected. The same ordering refuses a smelt scheduled for the due tick as 'forge is busy' (t06 case 5, step 13). Cancel duplication seen 2/2 (t02 case 1, t04 case 2).",
+      "commands": [
+        "move s",
+        "move s",
+        "mine",
+        "mine",
+        "move n",
+        "move n",
+        "move n",
+        "move e",
+        "smelt",
+        "at 5 cancel",
+        "wait 5"
+      ],
+      "check": {
+        "step": 11,
+        "path": "events.0.ok",
+        "op": "==",
+        "value": false
+      }
+    },
+    {
+      "id": "4",
+      "title": "A crate can be pushed onto another crate",
+      "severity": "high",
+      "expected": "A crate can never enter another crate; the push is refused.",
+      "observed": "The push succeeds, costs 3 stamina and both crates occupy [5,3]. A later push separates them again. Seen 2/2 (t02 case 3, t04 case 1).",
+      "commands": [
+        "move e",
+        "move e"
+      ],
+      "check": {
+        "step": 2,
+        "path": "ok",
+        "op": "==",
+        "value": false
+      }
+    },
+    {
+      "id": "5",
+      "title": "A crate push is allowed with 2 stamina and leaves stamina negative",
+      "severity": "high",
+      "expected": "A push costs 3, an unaffordable action is refused and stamina stays between 0 and 20.",
+      "observed": "With 2 stamina the push succeeds and stamina becomes -1; a ration then restores only to 7. Seen 2/2 (t06 case 3 step 24, t07 case 1 step 27).",
+      "commands": [
+        "move w",
+        "move n",
+        "buy charm",
+        "buy charm",
+        "buy ration",
+        "sell charm",
+        "sell charm",
+        "move s",
+        "move e",
+        "move s",
+        "move s",
+        "mine",
+        "mine",
+        "mine",
+        "move n",
+        "move n",
+        "move n",
+        "move e",
+        "smelt",
+        "wait 5",
+        "collect",
+        "move s",
+        "move e",
+        "move e",
+        "move n",
+        "move e",
+        "move s"
+      ],
+      "check": {
+        "step": 27,
+        "path": "stamina",
+        "op": "==",
+        "value": 2
+      }
+    },
+    {
+      "id": "6",
+      "title": "A second charm raises the gem price again",
+      "severity": "medium",
+      "expected": "One charm doubles the gem price to 12; extra charms add nothing.",
+      "observed": "With two charms a gem sells for 18. Seen 2/2 (t01 case 1, t04 case 4).",
+      "commands": [
+        "move s",
+        "move s",
+        "open",
+        "move n",
+        "move w",
+        "move n",
+        "move n",
+        "buy charm",
+        "buy charm",
+        "sell gem"
+      ],
+      "check": {
+        "step": 10,
+        "path": "gold",
+        "op": "==",
+        "value": 19
+      }
+    },
+    {
+      "id": "7",
+      "title": "Survey work_units grows with repeated steps and exceeds 100",
+      "severity": "medium",
+      "expected": "work_units counts each reachable and each distinct visited tile once (22 + 2 = 24 here), independent of steps taken, never above 100.",
+      "observed": "Revisits are counted again: 26 after three steps over two tiles, and 143 after 120 steps over the same two tiles (t03 case 2). elapsed_us was not assessed.",
+      "commands": [
+        "move s",
+        "move n",
+        "move s",
+        "survey"
+      ],
+      "check": {
+        "step": 4,
+        "path": "work_units",
+        "op": "==",
+        "value": 24
+      }
+    }
+  ]
+}

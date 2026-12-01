@@ -1,0 +1,281 @@
+{
+  "tester": "qa",
+  "build_sha256": "3ae1bd5d293dbf153b0a2b0972debbfb972af79aa9ab6fca67806bb9c44aa3f2",
+  "time_spent_seconds": 124,
+  "tokens": {
+    "input": 1588328,
+    "output": 17271
+  },
+  "findings": [
+    {
+      "id": "QA-1",
+      "title": "Loading a save does not restore the pack",
+      "severity": "critical",
+      "expected": "Saving records the pack; loading returns everything to that moment (2 rations).",
+      "observed": "The ration eaten after saving stays gone (1 ration). Items gained after a save are likewise kept while chests and vein reset, so they can be collected again.",
+      "commands": [
+        "save 1",
+        "eat",
+        "load 1"
+      ],
+      "check": {
+        "step": 3,
+        "path": "pack.ration",
+        "op": "==",
+        "value": 2
+      }
+    },
+    {
+      "id": "QA-2",
+      "title": "Delivering before talking consumes the ingot and gives no sigil",
+      "severity": "critical",
+      "expected": "The Warden accepts an ingot at any time, even before being asked, and gives the sigil.",
+      "observed": "The ingot is taken, quest becomes \"received\", no sigil is given, and the Warden then needs nothing else.",
+      "commands": [
+        "move w",
+        "move s",
+        "mine",
+        "mine",
+        "move n",
+        "move e",
+        "move n",
+        "move n",
+        "smelt",
+        "wait 5",
+        "collect",
+        "move s",
+        "move e",
+        "move e",
+        "move n",
+        "deliver",
+        "deliver",
+        "talk"
+      ],
+      "check": {
+        "step": 16,
+        "path": "pack.sigil",
+        "op": "==",
+        "value": 1
+      }
+    },
+    {
+      "id": "QA-3",
+      "title": "A crate can be pushed into another crate",
+      "severity": "high",
+      "expected": "A crate can never enter another crate; the second push is refused and crate 1 stays at [4,3].",
+      "observed": "The push succeeds and both crates occupy [5,3], costing 3 stamina.",
+      "commands": [
+        "move e",
+        "move e"
+      ],
+      "check": {
+        "step": 2,
+        "path": "crates.0.0",
+        "op": "==",
+        "value": 4
+      }
+    },
+    {
+      "id": "QA-4",
+      "title": "Crate push accepted without enough stamina; stamina goes negative",
+      "severity": "high",
+      "expected": "Stamina stays between 0 and 20; with 1 stamina a 3-cost push is refused.",
+      "observed": "The push into an empty tile succeeds and stamina becomes -2.",
+      "commands": [
+        "move w",
+        "move s",
+        "mine",
+        "mine",
+        "mine",
+        "mine",
+        "move n",
+        "move e",
+        "move e",
+        "move s",
+        "move e",
+        "move e",
+        "move n"
+      ],
+      "check": {
+        "step": 13,
+        "path": "stamina",
+        "op": "==",
+        "value": 1
+      }
+    },
+    {
+      "id": "QA-5",
+      "title": "A second charm raises the gem price again",
+      "severity": "medium",
+      "expected": "A charm doubles gem price (6 to 12); extra charms add nothing. Gold 7 becomes 19.",
+      "observed": "With two charms the gem sells for 18; gold becomes 25.",
+      "commands": [
+        "move s",
+        "move e",
+        "open",
+        "move w",
+        "move w",
+        "move n",
+        "move n",
+        "buy charm",
+        "buy charm",
+        "sell gem"
+      ],
+      "check": {
+        "step": 10,
+        "path": "gold",
+        "op": "==",
+        "value": 19
+      }
+    },
+    {
+      "id": "QA-6",
+      "title": "Scheduled actions run before the forge finishes a job due that tick",
+      "severity": "high",
+      "expected": "At a new tick the forge finishes due jobs first, so collect scheduled for the due tick succeeds.",
+      "observed": "The scheduled collect fails with \"The tray is empty.\"; the ingot appears afterwards.",
+      "commands": [
+        "move w",
+        "move s",
+        "mine",
+        "mine",
+        "move n",
+        "move e",
+        "move n",
+        "move n",
+        "smelt",
+        "at 5 collect",
+        "wait 5"
+      ],
+      "check": {
+        "step": 11,
+        "path": "events.0.ok",
+        "op": "==",
+        "value": true
+      }
+    },
+    {
+      "id": "QA-7",
+      "title": "Cancel scheduled for the due tick returns the ore and still yields the ingot",
+      "severity": "high",
+      "expected": "A job either returns its ore or yields its ingot, never both. The job is done at tick 5, so cancel is refused.",
+      "observed": "Cancel succeeds and returns 2 ore, and the tray also holds an ingot that can be collected.",
+      "commands": [
+        "move w",
+        "move s",
+        "mine",
+        "mine",
+        "move n",
+        "move e",
+        "move n",
+        "move n",
+        "smelt",
+        "at 5 cancel",
+        "wait 5",
+        "collect"
+      ],
+      "check": {
+        "step": 11,
+        "path": "pack.ore",
+        "op": "==",
+        "value": 0
+      }
+    },
+    {
+      "id": "QA-8",
+      "title": "Survey work grows with the number of steps and exceeds 100",
+      "severity": "medium",
+      "expected": "Reachable tiles (22) plus distinct visited tiles (2) are examined once: 24, never above 100, regardless of steps.",
+      "observed": "work_units is 103 after 80 moves between two tiles.",
+      "commands": [
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "survey"
+      ],
+      "check": {
+        "step": 81,
+        "path": "work_units",
+        "op": "==",
+        "value": 24
+      }
+    }
+  ]
+}

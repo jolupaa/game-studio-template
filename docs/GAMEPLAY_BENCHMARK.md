@@ -32,6 +32,8 @@ Tests: `python3 -B .studio/tests/test_gameplay_benchmark.py`. The same file runs
 
 Only observed reports count. Never write or edit findings on a tester's behalf, and never present the self-check sequences as a tester's result.
 
+Audit exploration as well as submitted reproductions. Preserve every trace and runner receipt. Record any breach of blinding, the execution method or resource limits in the report's optional `protocol_deviations` list. The scorer retains the findings and flags the comparison as ineligible. Run a fresh blind session to replace an ineligible measurement. When testing in a Studio worktree, remove the benchmark sources, previous evaluations and any answer-bearing documentation from the disposable project before its first commit.
+
 ## Report format
 
 See `report_template.json` and "Reporting what you observe" in the manual. Each finding holds `id`, `title`, `severity`, `expected`, `observed`, `commands` and one `check` that states the correct behaviour:
@@ -70,7 +72,7 @@ A finding earns credit for one defect at most. If several match, the heaviest un
 | `severity_agreement` | Credited findings whose severity equals the truth |
 | `median_repro_commands` | Median sequence length of credited findings |
 | `time_spent_seconds`, `over_budget`, `tokens` | Sums over the arm. `tokens` is `null` unless every report measured them |
-| `meets_thresholds` | Weighted coverage at least 0.6, false-positive rate at most 0.25, within budget |
+| `meets_thresholds` | Weighted coverage at least 0.6, false-positive rate at most 0.25, within budget and with no recorded protocol deviation |
 
 Duplicates count in the denominators, so repeating a finding cannot add coverage. `compare` also gives `newly_found`, `weighted_coverage_gain`, and `comparable` with `reasons`. An arm over budget, a control session or different builds make the comparison not comparable.
 
@@ -94,3 +96,5 @@ Survey cost is judged by `work_units`, which is deterministic. `elapsed_us` is m
 ## Changing the game
 
 `game.py` is the reference. `truth.py` derives the faulty build by exact replacement and stops if a pattern no longer matches once. Any change to the game changes the build hashes, so reports from earlier builds are rejected. Rerun `controls` and the tests, and update the manual in the same change.
+
+The [recorded Emberhold evaluation](evaluations/emberhold/README.md) includes the blind reports, token and time measurements, trace audit, pilot exclusions and reproducible scores.

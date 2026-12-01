@@ -1,0 +1,204 @@
+{
+  "tester": "qa",
+  "build_sha256": "3ae1bd5d293dbf153b0a2b0972debbfb972af79aa9ab6fca67806bb9c44aa3f2",
+  "time_spent_seconds": 182,
+  "tokens": {
+    "input": 1526916,
+    "output": 23874
+  },
+  "findings": [
+    {
+      "id": "QA-1",
+      "title": "Delivering the ingot before talking to the Warden consumes it without giving the sigil",
+      "severity": "critical",
+      "expected": "The Warden accepts the ingot at any time, even before being asked, and gives the sigil in return.",
+      "observed": "The ingot is taken, quest becomes 'received', sigil stays 0. A later talk says there is nothing more to ask and the gate stays shut.",
+      "commands": [
+        "move s",
+        "move s",
+        "mine",
+        "mine",
+        "move n",
+        "move n",
+        "move n",
+        "move n",
+        "smelt",
+        "wait 5",
+        "collect",
+        "move s",
+        "move e",
+        "move e",
+        "move e",
+        "deliver"
+      ],
+      "check": {
+        "step": 16,
+        "path": "pack.sigil",
+        "op": "==",
+        "value": 1
+      }
+    },
+    {
+      "id": "QA-2",
+      "title": "Loading a save does not restore the pack",
+      "severity": "critical",
+      "expected": "Loading returns the pack and everything else to exactly the saved moment.",
+      "observed": "Position, stamina, gold and vein are restored, but pack contents gained or used after the save remain (mined ore stays while the vein refills; a bought ration stays while gold is refunded).",
+      "commands": [
+        "save 1",
+        "move s",
+        "move s",
+        "mine",
+        "load 1"
+      ],
+      "check": {
+        "step": 5,
+        "path": "pack.ore",
+        "op": "==",
+        "value": 0
+      }
+    },
+    {
+      "id": "QA-3",
+      "title": "A scheduled cancel on the due tick returns the ore and still yields the ingot",
+      "severity": "high",
+      "expected": "At the due tick the forge finishes first, so the scheduled cancel is refused. A job never both returns ore and yields an ingot.",
+      "observed": "The cancel succeeds and returns 2 ore, and the same tick leaves 1 ingot in the tray.",
+      "commands": [
+        "move s",
+        "move s",
+        "mine",
+        "mine",
+        "move n",
+        "move n",
+        "move n",
+        "move n",
+        "smelt",
+        "at 5 cancel",
+        "wait 5"
+      ],
+      "check": {
+        "step": 11,
+        "path": "events.0.ok",
+        "op": "==",
+        "value": false
+      }
+    },
+    {
+      "id": "QA-4",
+      "title": "An action scheduled for the due tick runs before the forge finishes",
+      "severity": "medium",
+      "expected": "A job started at tick 0 is finished at tick 5 before any action scheduled for tick 5, so a scheduled collect succeeds.",
+      "observed": "The scheduled collect fails with 'The tray is empty.' although the tray holds 1 ingot after the same wait.",
+      "commands": [
+        "move s",
+        "move s",
+        "mine",
+        "mine",
+        "move n",
+        "move n",
+        "move n",
+        "move n",
+        "smelt",
+        "at 5 collect",
+        "wait 5"
+      ],
+      "check": {
+        "step": 11,
+        "path": "events.0.ok",
+        "op": "==",
+        "value": true
+      }
+    },
+    {
+      "id": "QA-5",
+      "title": "A crate can be pushed into another crate",
+      "severity": "high",
+      "expected": "A crate can never enter another crate, so the push is refused and nothing changes.",
+      "observed": "The push succeeds, costs 3 stamina and leaves both crates on [5,3].",
+      "commands": [
+        "move e",
+        "move e"
+      ],
+      "check": {
+        "step": 2,
+        "path": "crates.0.0",
+        "op": "==",
+        "value": 4
+      }
+    },
+    {
+      "id": "QA-6",
+      "title": "A second charm raises the gem price again",
+      "severity": "medium",
+      "expected": "Carrying a charm doubles the gem price (6 to 12) and extra charms add nothing.",
+      "observed": "With two charms a gem sells for 18.",
+      "commands": [
+        "move s",
+        "move s",
+        "open",
+        "move n",
+        "move n",
+        "move n",
+        "move n",
+        "buy charm",
+        "buy charm",
+        "sell gem"
+      ],
+      "check": {
+        "step": 10,
+        "path": "gold",
+        "op": "==",
+        "value": 19
+      }
+    },
+    {
+      "id": "QA-7",
+      "title": "Survey work grows with the number of steps walked and exceeds 100",
+      "severity": "medium",
+      "expected": "work_units counts each reachable and each distinct visited tile once (22 + 2 = 24 here), regardless of steps, and never exceeds 100.",
+      "observed": "work_units rises with repeated walking between the same two tiles; after 120 such steps it is 143.",
+      "commands": [
+        "move w",
+        "move e",
+        "move w",
+        "move e",
+        "survey"
+      ],
+      "check": {
+        "step": 5,
+        "path": "work_units",
+        "op": "==",
+        "value": 24
+      }
+    },
+    {
+      "id": "QA-8",
+      "title": "A crate push with 1 stamina is accepted and stamina goes negative",
+      "severity": "high",
+      "expected": "Pushing costs 3, an unaffordable action is refused, and stamina stays between 0 and 20.",
+      "observed": "With 1 stamina the push succeeds and stamina becomes -2; a ration then brings it only to 6. Observed in one execution (no case budget left to repeat).",
+      "commands": [
+        "move s",
+        "move s",
+        "mine",
+        "mine",
+        "mine",
+        "mine",
+        "move n",
+        "move e",
+        "move n",
+        "move s",
+        "move e",
+        "move e",
+        "move n"
+      ],
+      "check": {
+        "step": 13,
+        "path": "stamina",
+        "op": "==",
+        "value": 1
+      }
+    }
+  ]
+}

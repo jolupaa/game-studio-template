@@ -1,0 +1,35 @@
+{
+  "baseline": {
+    "elapsed_seconds": 193,
+    "requests": 19,
+    "models": [
+      "claude-sonnet-5-5"
+    ],
+    "input_tokens": 40,
+    "cache_creation_input_tokens": 129732,
+    "cache_read_input_tokens": 2191623,
+    "output_tokens": 24947
+  },
+  "qa": {
+    "elapsed_seconds": 124,
+    "requests": 14,
+    "models": [
+      "claude-sonnet-5-5"
+    ],
+    "input_tokens": 28,
+    "cache_creation_input_tokens": 119020,
+    "cache_read_input_tokens": 1469280,
+    "output_tokens": 17271
+  },
+  "adversarial": {
+    "elapsed_seconds": 206,
+    "requests": 18,
+    "models": [
+      "claude-sonnet-5-5"
+    ],
+    "input_tokens": 36,
+    "cache_creation_input_tokens": 141421,
+    "cache_read_input_tokens": 2060104,
+    "output_tokens": 28023
+  }
+}

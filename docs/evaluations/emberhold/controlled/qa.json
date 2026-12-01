@@ -1,0 +1,178 @@
+{
+  "tester": "qa (independent second session, claude-sonnet-5-5)",
+  "build_sha256": "3ae1bd5d293dbf153b0a2b0972debbfb972af79aa9ab6fca67806bb9c44aa3f2",
+  "time_spent_seconds": 188,
+  "tokens": {
+    "input": 1526719,
+    "output": 24353
+  },
+  "findings": [
+    {
+      "id": "QA-1",
+      "title": "Deliver before talk takes the ingot and gives no sigil",
+      "severity": "critical",
+      "expected": "The Warden accepts an ingot at any time, even before being asked, and gives the sigil in return.",
+      "observed": "The ingot is removed, quest becomes 'received', pack.sigil stays 0; later talk/deliver say the Warden needs nothing else, so the sigil could not be obtained afterwards.",
+      "commands": [
+        "move s",
+        "move s",
+        "mine",
+        "mine",
+        "move n",
+        "move n",
+        "move n",
+        "move n",
+        "smelt",
+        "wait 5",
+        "collect",
+        "move s",
+        "move e",
+        "move e",
+        "move n",
+        "deliver"
+      ],
+      "check": {
+        "step": 16,
+        "path": "pack.sigil",
+        "op": "==",
+        "value": 1
+      }
+    },
+    {
+      "id": "QA-2",
+      "title": "Loading does not restore the pack as it was at save time",
+      "severity": "critical",
+      "expected": "Loading returns the pack to exactly the moment of saving.",
+      "observed": "Ore mined after 'save 1' is still in the pack after 'load 1' (stamina and vein are restored), so items can be duplicated. In other runs a key and an ingot also survived a load.",
+      "commands": [
+        "move s",
+        "move s",
+        "save 1",
+        "mine",
+        "load 1"
+      ],
+      "check": {
+        "step": 5,
+        "path": "pack.ore",
+        "op": "==",
+        "value": 0
+      }
+    },
+    {
+      "id": "QA-3",
+      "title": "Crate can be pushed into another crate",
+      "severity": "high",
+      "expected": "A crate can never enter another crate; the push is refused.",
+      "observed": "The second push succeeds, both crates report [5,3] and the map shows only one.",
+      "commands": [
+        "move e",
+        "move e"
+      ],
+      "check": {
+        "step": 2,
+        "path": "crates.0.0",
+        "op": "==",
+        "value": 4
+      }
+    },
+    {
+      "id": "QA-4",
+      "title": "Push is accepted without enough stamina and drives it below 0",
+      "severity": "high",
+      "expected": "Pushing costs 3, an unaffordable action is refused, and stamina stays between 0 and 20.",
+      "observed": "With stamina 1 the push succeeds and stamina becomes -2.",
+      "commands": [
+        "move s",
+        "move s",
+        "mine",
+        "mine",
+        "mine",
+        "mine",
+        "move n",
+        "move n",
+        "move e",
+        "move n",
+        "move e",
+        "move s"
+      ],
+      "check": {
+        "step": 12,
+        "path": "stamina",
+        "op": "==",
+        "value": 1
+      }
+    },
+    {
+      "id": "QA-5",
+      "title": "Cancel scheduled for the due tick returns ore and still yields the ingot",
+      "severity": "high",
+      "expected": "The job finishes before tick-5 actions, so cancel is refused; a job returns its ore or yields its ingot, never both.",
+      "observed": "cancel succeeds and returns 2 ore, and the tray also holds 1 ingot at tick 5.",
+      "commands": [
+        "move s",
+        "move s",
+        "mine",
+        "mine",
+        "move n",
+        "move n",
+        "move n",
+        "move n",
+        "smelt",
+        "at 5 cancel",
+        "wait 5"
+      ],
+      "check": {
+        "step": 11,
+        "path": "pack.ore",
+        "op": "==",
+        "value": 0
+      }
+    },
+    {
+      "id": "QA-6",
+      "title": "Scheduled action on the due tick runs before the forge finishes",
+      "severity": "medium",
+      "expected": "At a new tick the forge first finishes due jobs, so 'at 5 collect' collects the ingot.",
+      "observed": "The event is refused with 'The tray is empty.' although the tray holds 1 ingot after the same wait.",
+      "commands": [
+        "move s",
+        "move s",
+        "mine",
+        "mine",
+        "move n",
+        "move n",
+        "move n",
+        "move n",
+        "smelt",
+        "at 5 collect",
+        "wait 5"
+      ],
+      "check": {
+        "step": 11,
+        "path": "events.0.ok",
+        "op": "==",
+        "value": true
+      }
+    },
+    {
+      "id": "QA-7",
+      "title": "Survey work grows with the number of steps taken",
+      "severity": "medium",
+      "expected": "Each reachable tile and each distinct visited tile is examined once (22+2=24); work_units never exceeds 100.",
+      "observed": "work_units is 27 after four steps between two tiles; in batch3 case 3 it was 135 with 22 reachable and 3 visited.",
+      "commands": [
+        "move s",
+        "move n",
+        "move s",
+        "move n",
+        "survey"
+      ],
+      "check": {
+        "step": 5,
+        "path": "work_units",
+        "op": "==",
+        "value": 24
+      }
+    }
+  ]
+}

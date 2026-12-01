@@ -169,6 +169,9 @@ def validate_report(report):
                                    and all(count_of(v) for v in tokens.values())):
         raise BenchError('tokens must be null or {"input": number, "output": number}.')
     findings = report.get("findings")
+    deviations = report.get("protocol_deviations", [])
+    if not isinstance(deviations, list) or not all(isinstance(item, str) and item.strip() for item in deviations):
+        raise BenchError("protocol_deviations must be a list of non-empty descriptions.")
     if not isinstance(findings, list) or len(findings) > MAX_FINDINGS:
         raise BenchError(f"findings must be a list of at most {MAX_FINDINGS} entries.")
 
@@ -233,9 +236,11 @@ def score(reports, budget_seconds):
                     "weight_total": weight_total, "weighted": weight / weight_total}
     rate = ratio(false_positives, len(results))
     over = seconds > budget_seconds
+    deviations = [{"tester": report["tester"], "reason": reason}
+                  for report in reports for reason in report.get("protocol_deviations", [])]
     meets = None
     if not control:
-        meets = (not over and coverage["weighted"] >= THRESHOLDS["min_weighted_coverage"]
+        meets = (not over and not deviations and coverage["weighted"] >= THRESHOLDS["min_weighted_coverage"]
                  and (rate or 0) <= THRESHOLDS["max_false_positive_rate"])
     return {
         "session": "control" if control else "faulty",
@@ -244,6 +249,7 @@ def score(reports, budget_seconds):
         "budget_seconds": budget_seconds,
         "time_spent_seconds": seconds,
         "over_budget": over,
+        "protocol_deviations": deviations,
         "tokens": tokens,
         "findings": results,
         "submitted": len(results),
@@ -269,6 +275,8 @@ def compare(baseline, combined, budget_seconds):
     if base["build_sha256"] != both["build_sha256"]:
         reasons.append("the arms played different builds")
     for name, arm in (("baseline", base), ("combined", both)):
+        if arm["protocol_deviations"]:
+            reasons.append(f"{name} departed from the agreed testing protocol")
         if arm["session"] == "control":
             reasons.append(f"{name} is a control session")
         if arm["over_budget"]:

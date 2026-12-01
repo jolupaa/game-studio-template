@@ -1,5 +1,15 @@
 # Studio verification
 
+## Studio 2.2.0 · Adversarial playtesting
+
+The public CLI installed six roles and 77 skills in each client on Linux. An upgrade from the committed 2.1.0 template retained the game's brief, its QA model override and its two-worker limit. Online validation accepted the default Codex route and the Claude Code route used for evaluation. The isolated suite passed 252 tests on Python 3.10 and 3.14.
+
+The initial Emberhold candidate received independent failing verdicts from QA and the adversarial specialist. The gate verified both receipts and rejected the candidate with five open blocker IDs. A separately dispatched developer corrected seven shared root causes and retained 18 passing regression tests. Two new reviewer worktrees then ran 20 fresh cases apiece, checked the corrected artifact and closed all 16 previously reported findings. The release gate passed and `finish --release` archived the Run after all worker resources were released. QA still flagged a progression design risk if players sell both quest ingots, and an ambiguity about the area behind a locked door. [Candidate evidence and remaining risks](evaluations/emberhold/release-check.json)
+
+In the controlled blind comparison, QA alone and the combined arm both found all seven seeded defects. The adversarial reviewer caught an economy defect missed by its paired half-budget QA reviewer. The evaluation preserves the findings, trace counts, elapsed time, model usage and an earlier pilot that exceeded its rules. [Benchmark results](evaluations/emberhold/README.md)
+
+Separate headless movement, collision and jump checks passed in Godot 4.7.2, Unity 6000.5.3f1 and Unreal 5.9 preview 2. Unity exercised fixed physics steps in the editor. Packaged builds, graphical play, live editor MCP connections and other operating systems were outside this check. [Engine commands, measurements and limitations](ENGINE_PLAYTEST_VERIFICATION.md)
+
 ## Studio 2.1.0 · Engine tools and role skills
 
 On 27 November 2026, the public `init --apply` installed 65 skills for each client and prepared the Blender and Godot runtimes from fresh caches in a temporary Linux game project. Repeating `install --apply` preserved the files. The director prompt contained its assigned skills. Online validation accepted the README's model example, an all-Codex team and an all-Claude Code team. Updating a separate 2.0.0 game installed the skills and retained its brief.

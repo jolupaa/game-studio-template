@@ -1,0 +1,261 @@
+{
+  "rc1": {
+    "candidate": {
+      "revision": "ac99492755efdff1c6207ccfbf9b1d9fb133d3c9",
+      "version": "rc1",
+      "artifact_sha256": "3ae1bd5d293dbf153b0a2b0972debbfb972af79aa9ab6fca67806bb9c44aa3f2",
+      "artifact": "game/game.py"
+    },
+    "reviews": {
+      "qa": {
+        "delivery": "c634c75df065febb55b3f03dd3c1093d19aef05c",
+        "verdict": "fail",
+        "executed_checks": 15,
+        "findings": {
+          "QA-1": "open",
+          "QA-2": "open",
+          "QA-3": "open",
+          "QA-4": "open",
+          "QA-5": "open",
+          "QA-6": "open",
+          "QA-7": "open",
+          "QA-8": "open"
+        }
+      },
+      "adversarial": {
+        "delivery": "821e04c54b8f19301cdb87798dd1a34e45976d91",
+        "verdict": "fail",
+        "executed_checks": 15,
+        "findings": {
+          "ADV-1": "open",
+          "ADV-2": "open",
+          "ADV-3": "open",
+          "ADV-4": "open",
+          "ADV-5": "open",
+          "ADV-6": "open",
+          "ADV-7": "open",
+          "ADV-8": "open"
+        }
+      }
+    },
+    "passed": false,
+    "failures": [
+      "qa: the review verdict is fail",
+      "adversarial: the review verdict is fail",
+      "ADV-3 is an open blocker",
+      "ADV-4 is an open blocker",
+      "ADV-8 is an open blocker",
+      "QA-1 is an open blocker",
+      "QA-2 is an open blocker"
+    ],
+    "hypotheses": [],
+    "risks": [
+      {
+        "description": "The pack restore and Warden defects can interact with other paths that were not combined",
+        "severity": "medium",
+        "role": "qa"
+      },
+      {
+        "description": "ADV-3 can mask or compound other save-dependent behaviour, including any recovery from ADV-4; retest saves after it is fixed",
+        "severity": "high",
+        "role": "adversarial"
+      },
+      {
+        "description": "Crates can be moved to positions with no way to pull them back; not recorded as a defect because the manual makes no promise",
+        "severity": "low",
+        "role": "adversarial"
+      },
+      {
+        "description": "Initial exploration ran game.py directly with a 60 s timeout and 512 MiB limit, outside the sandbox and without retained logs; only the committed replays are evidence",
+        "severity": "low",
+        "role": "adversarial"
+      }
+    ],
+    "untested": [
+      {
+        "area": "Python 3.10 minimum and other operating systems",
+        "reason": "Only the host Linux interpreter was used",
+        "risk": "Version or platform specific failures",
+        "role": "qa"
+      },
+      {
+        "area": "Exhaustive crate layouts, save slot 3, scheduled merchant and Warden actions, JSON forms of every command",
+        "reason": "Bounded blind session",
+        "risk": "Further defects may exist on these paths",
+        "role": "qa"
+      },
+      {
+        "area": "Source review",
+        "reason": "game.py was kept opaque by instruction",
+        "risk": "Root causes are unknown; QA-6 and QA-7 may share one",
+        "role": "qa"
+      },
+      {
+        "area": "Interactive terminal play and non-Linux or older Python versions",
+        "reason": "Only piped input on one host",
+        "risk": "Platform-specific input handling is unverified",
+        "role": "adversarial"
+      },
+      {
+        "area": "Exhaustive command orderings, long random fuzzing and all crate positions",
+        "reason": "Bounded targeted session",
+        "risk": "Further state or softlock defects may remain",
+        "role": "adversarial"
+      },
+      {
+        "area": "Cancel and collect interleaved with several save slots across winning",
+        "reason": "Only selected combinations run",
+        "risk": "Other save or forge interactions may be wrong",
+        "role": "adversarial"
+      },
+      {
+        "area": "Survey elapsed_us performance",
+        "reason": "Variable measurement; only work_units asserted",
+        "risk": "Timing regressions unmeasured",
+        "role": "adversarial"
+      },
+      {
+        "area": "Source review",
+        "reason": "Source kept opaque by assignment",
+        "risk": "Root causes are unknown",
+        "role": "adversarial"
+      }
+    ]
+  },
+  "rc2": {
+    "candidate": {
+      "revision": "f73a6dc72ae80aab6f5c5a68ee94f926a0619297",
+      "version": "rc2",
+      "artifact_sha256": "9f3e3a51a706a64d1ddd195d0694e26dac921f0b4765297435809bba30be5f09",
+      "artifact": "game/game.py"
+    },
+    "reviews": {
+      "qa": {
+        "delivery": "0b63dd07fddfb35b33789b732e5fe4123a7aafcc",
+        "verdict": "pass",
+        "executed_checks": 18,
+        "findings": {
+          "QA-1": "fixed",
+          "QA-2": "fixed",
+          "QA-3": "fixed",
+          "QA-4": "fixed",
+          "QA-5": "fixed",
+          "QA-6": "fixed",
+          "QA-7": "fixed",
+          "QA-8": "fixed"
+        }
+      },
+      "adversarial": {
+        "delivery": "19b9a481e67468ac457c890c9834455f51fc4bd4",
+        "verdict": "pass",
+        "executed_checks": 19,
+        "findings": {
+          "ADV-1": "fixed",
+          "ADV-2": "fixed",
+          "ADV-3": "fixed",
+          "ADV-4": "fixed",
+          "ADV-5": "fixed",
+          "ADV-6": "fixed",
+          "ADV-7": "fixed",
+          "ADV-8": "fixed"
+        }
+      }
+    },
+    "passed": true,
+    "failures": [],
+    "hypotheses": [
+      {
+        "id": "HYP-1",
+        "description": "With the key held and the door still closed, survey reports 22 reachable tiles and leaves out the east room, although walking into the door opens it without pushing (healthy case 8, step 8). The manual wording 'tiles you can walk to now' allows either reading, so no defect is filed.",
+        "how_to_test": "Have the director or designer state whether a closed door that the held key opens counts as reachable, then compare survey at that step.",
+        "role": "qa"
+      }
+    ],
+    "risks": [
+      {
+        "description": "A player can sell both obtainable ingots (healthy case 6 leaves 0 ingots and an empty vein) and then cannot earn the sigil without an earlier save, which lasts only while the program runs. The manual permits the sale, so this is a design soft-lock, not a filed defect.",
+        "severity": "medium",
+        "role": "qa"
+      },
+      {
+        "description": "Crates cannot be pulled, so they can be moved into positions with no way back; whether any position blocks completion was not searched. The manual makes no promise.",
+        "severity": "low",
+        "role": "adversarial"
+      },
+      {
+        "description": "The assertions were written after the developer correction and were not re-run against rc1 in this session; failure on rc1 is shown only for the eight original repros by the rc1 logs.",
+        "severity": "low",
+        "role": "adversarial"
+      }
+    ],
+    "untested": [
+      {
+        "area": "game/tests/test_regressions.py",
+        "reason": "Not run: the assignment limits all game execution to the replay runner",
+        "risk": "The developer's regression suite is not independently confirmed to pass",
+        "role": "qa"
+      },
+      {
+        "area": "Python 3.10 minimum and other operating systems",
+        "reason": "Only Python 3.14.10 on Linux was used",
+        "risk": "Version or platform specific failures",
+        "role": "qa"
+      },
+      {
+        "area": "Exhaustive crate layouts and positions that could block progress, scheduled buy, sell, talk and deliver, JSON forms of every command",
+        "reason": "Bounded session",
+        "risk": "Further defects may exist on these paths",
+        "role": "qa"
+      },
+      {
+        "area": "Interactive terminal play, the quit command, lines over 200 characters, non-UTF-8 input, performance timing",
+        "reason": "The runner supplies piped printable ASCII of at most 200 characters and its timings are not performance measurements",
+        "risk": "Input handling or responsiveness problems would not appear",
+        "role": "qa"
+      },
+      {
+        "area": "Fun and readability",
+        "reason": "Scripted replay only, no human play",
+        "risk": "No judgement of player experience",
+        "role": "qa"
+      },
+      {
+        "area": "Interactive terminal play, other operating systems and older Python versions (manual states 3.10 or later)",
+        "reason": "Only piped input on one host with Python 3.14",
+        "risk": "Platform or version specific behaviour is unverified",
+        "role": "adversarial"
+      },
+      {
+        "area": "Random fuzzing, exhaustive command orderings and all crate positions",
+        "reason": "20-case session budget",
+        "risk": "Further state or softlock defects may remain",
+        "role": "adversarial"
+      },
+      {
+        "area": "Repeat runs of the rc2 repros",
+        "reason": "Case budget; each original ran once (rc1 reproduced 3 of 3)",
+        "risk": "Low; the manual promises deterministic output and no randomness was seen in the source",
+        "role": "adversarial"
+      },
+      {
+        "area": "Developer regression tests in game/tests",
+        "reason": "They execute the game outside the replay runner, which this task does not allow",
+        "risk": "Their pass state is not confirmed by this review",
+        "role": "adversarial"
+      },
+      {
+        "area": "Survey elapsed_us performance and the worst-case work_units over all tiles",
+        "reason": "Timing varies; the highest value observed was 49",
+        "risk": "The ceiling of 100 rests on the small fixed map (static reading), not an exhaustive run",
+        "role": "adversarial"
+      },
+      {
+        "area": "Scheduled action limit of 10 and 100-tick horizon, ore exhaustion, third chest, buying rations",
+        "reason": "Not changed by the correction and outside the retest cases",
+        "risk": "Defects there would not be detected",
+        "role": "adversarial"
+      }
+    ]
+  },
+  "release_run_closed_with_manifest": true
+}

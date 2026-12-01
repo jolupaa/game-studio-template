@@ -8,6 +8,8 @@ python .studio/scripts/studio.py validate --online
 python .studio/scripts/studio.py start
 ```
 
+For a final release, ask the director to open a release-candidate Run. QA verifies the player requirements and the adversarial specialist independently challenges the same playable build. Both reviewers return evidence before the director closes the release. [Release workflow](../.studio/workflows/release.md)
+
 Describe the game to the director. Include the experience you want to create, the intended audience, the target platforms, and the limits of the first milestone. The director reads the brief and identifies decisions that need your input. For an existing game, the director reviews the current branch, engine, assets, and tests before proposing changes. Reuse your director chat if you already have one. `start --prompt-only` prints instructions for an open session.
 
 | Owner's action | Director's responsibilities |

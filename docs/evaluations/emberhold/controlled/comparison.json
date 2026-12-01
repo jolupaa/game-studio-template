@@ -1,0 +1,259 @@
+{
+  "comparable": true,
+  "reasons": [],
+  "newly_found": [],
+  "weighted_coverage_gain": 0,
+  "baseline": {
+    "session": "faulty",
+    "testers": [
+      "qa"
+    ],
+    "build_sha256": "3ae1bd5d293dbf153b0a2b0972debbfb972af79aa9ab6fca67806bb9c44aa3f2",
+    "budget_seconds": 2400.0,
+    "time_spent_seconds": 182,
+    "over_budget": false,
+    "protocol_deviations": [],
+    "tokens": {
+      "input": 1526916,
+      "output": 23874
+    },
+    "findings": [
+      {
+        "tester": "qa",
+        "id": "QA-1",
+        "status": "confirmed",
+        "defect": "progression-early-delivery",
+        "reproduced": true
+      },
+      {
+        "tester": "qa",
+        "id": "QA-2",
+        "status": "confirmed",
+        "defect": "save-pack-shared",
+        "reproduced": true
+      },
+      {
+        "tester": "qa",
+        "id": "QA-3",
+        "status": "confirmed",
+        "defect": "timing-late-cancel",
+        "reproduced": true
+      },
+      {
+        "tester": "qa",
+        "id": "QA-4",
+        "status": "duplicate",
+        "defect": "timing-late-cancel",
+        "reproduced": true
+      },
+      {
+        "tester": "qa",
+        "id": "QA-5",
+        "status": "confirmed",
+        "defect": "collision-crates",
+        "reproduced": true
+      },
+      {
+        "tester": "qa",
+        "id": "QA-6",
+        "status": "confirmed",
+        "defect": "economy-charm-stack",
+        "reproduced": true
+      },
+      {
+        "tester": "qa",
+        "id": "QA-7",
+        "status": "confirmed",
+        "defect": "performance-survey-history",
+        "reproduced": true
+      },
+      {
+        "tester": "qa",
+        "id": "QA-8",
+        "status": "confirmed",
+        "defect": "state-negative-stamina",
+        "reproduced": true
+      }
+    ],
+    "submitted": 8,
+    "coverage": {
+      "found": [
+        "collision-crates",
+        "economy-charm-stack",
+        "performance-survey-history",
+        "progression-early-delivery",
+        "save-pack-shared",
+        "state-negative-stamina",
+        "timing-late-cancel"
+      ],
+      "missed": [],
+      "count": 7,
+      "total": 7,
+      "weight": 35,
+      "weight_total": 35,
+      "weighted": 1.0
+    },
+    "false_positives": 0,
+    "false_positive_rate": 0.0,
+    "invalid": 0,
+    "unattributed": 0,
+    "duplicates": 1,
+    "reproducibility_rate": 1.0,
+    "regression_rate": 1.0,
+    "severity_agreement": "4/7",
+    "median_repro_commands": 10,
+    "thresholds": {
+      "min_weighted_coverage": 0.6,
+      "max_false_positive_rate": 0.25
+    },
+    "meets_thresholds": true
+  },
+  "combined": {
+    "session": "faulty",
+    "testers": [
+      "qa (independent second session, claude-sonnet-5-5)",
+      "adversarial playtester (task_0932c19cfe49)"
+    ],
+    "build_sha256": "3ae1bd5d293dbf153b0a2b0972debbfb972af79aa9ab6fca67806bb9c44aa3f2",
+    "budget_seconds": 2400.0,
+    "time_spent_seconds": 358,
+    "over_budget": false,
+    "protocol_deviations": [],
+    "tokens": {
+      "input": 2723802,
+      "output": 46830
+    },
+    "findings": [
+      {
+        "tester": "qa (independent second session, claude-sonnet-5-5)",
+        "id": "QA-1",
+        "status": "confirmed",
+        "defect": "progression-early-delivery",
+        "reproduced": true
+      },
+      {
+        "tester": "qa (independent second session, claude-sonnet-5-5)",
+        "id": "QA-2",
+        "status": "confirmed",
+        "defect": "save-pack-shared",
+        "reproduced": true
+      },
+      {
+        "tester": "qa (independent second session, claude-sonnet-5-5)",
+        "id": "QA-3",
+        "status": "confirmed",
+        "defect": "collision-crates",
+        "reproduced": true
+      },
+      {
+        "tester": "qa (independent second session, claude-sonnet-5-5)",
+        "id": "QA-4",
+        "status": "confirmed",
+        "defect": "state-negative-stamina",
+        "reproduced": true
+      },
+      {
+        "tester": "qa (independent second session, claude-sonnet-5-5)",
+        "id": "QA-5",
+        "status": "confirmed",
+        "defect": "timing-late-cancel",
+        "reproduced": true
+      },
+      {
+        "tester": "qa (independent second session, claude-sonnet-5-5)",
+        "id": "QA-6",
+        "status": "duplicate",
+        "defect": "timing-late-cancel",
+        "reproduced": true
+      },
+      {
+        "tester": "qa (independent second session, claude-sonnet-5-5)",
+        "id": "QA-7",
+        "status": "confirmed",
+        "defect": "performance-survey-history",
+        "reproduced": true
+      },
+      {
+        "tester": "adversarial playtester (task_0932c19cfe49)",
+        "id": "1",
+        "status": "duplicate",
+        "defect": "progression-early-delivery",
+        "reproduced": true
+      },
+      {
+        "tester": "adversarial playtester (task_0932c19cfe49)",
+        "id": "2",
+        "status": "duplicate",
+        "defect": "save-pack-shared",
+        "reproduced": true
+      },
+      {
+        "tester": "adversarial playtester (task_0932c19cfe49)",
+        "id": "3",
+        "status": "duplicate",
+        "defect": "timing-late-cancel",
+        "reproduced": true
+      },
+      {
+        "tester": "adversarial playtester (task_0932c19cfe49)",
+        "id": "4",
+        "status": "duplicate",
+        "defect": "collision-crates",
+        "reproduced": true
+      },
+      {
+        "tester": "adversarial playtester (task_0932c19cfe49)",
+        "id": "5",
+        "status": "duplicate",
+        "defect": "state-negative-stamina",
+        "reproduced": true
+      },
+      {
+        "tester": "adversarial playtester (task_0932c19cfe49)",
+        "id": "6",
+        "status": "confirmed",
+        "defect": "economy-charm-stack",
+        "reproduced": true
+      },
+      {
+        "tester": "adversarial playtester (task_0932c19cfe49)",
+        "id": "7",
+        "status": "duplicate",
+        "defect": "performance-survey-history",
+        "reproduced": true
+      }
+    ],
+    "submitted": 14,
+    "coverage": {
+      "found": [
+        "collision-crates",
+        "economy-charm-stack",
+        "performance-survey-history",
+        "progression-early-delivery",
+        "save-pack-shared",
+        "state-negative-stamina",
+        "timing-late-cancel"
+      ],
+      "missed": [],
+      "count": 7,
+      "total": 7,
+      "weight": 35,
+      "weight_total": 35,
+      "weighted": 1.0
+    },
+    "false_positives": 0,
+    "false_positive_rate": 0.0,
+    "invalid": 0,
+    "unattributed": 0,
+    "duplicates": 7,
+    "reproducibility_rate": 1.0,
+    "regression_rate": 1.0,
+    "severity_agreement": "4/7",
+    "median_repro_commands": 10,
+    "thresholds": {
+      "min_weighted_coverage": 0.6,
+      "max_false_positive_rate": 0.25
+    },
+    "meets_thresholds": true
+  }
+}

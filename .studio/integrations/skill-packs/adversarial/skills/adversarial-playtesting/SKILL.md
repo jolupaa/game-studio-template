@@ -44,7 +44,7 @@ Before the first exploratory input, select the bounded runner, assign a total ca
    | Rage quitter | quit, crash or lose power during saves and transitions | `save-state-integrity`, `fault-injection` |
    | Co-op partner | do things in a session the other player owns | `multiplayer-security-testing` |
 
-3. **Play, then script.** Explore by hand first. As soon as a break reproduces, capture the
+3. **Play, then script.** Start with a player-chosen sequence through the assigned runner. When a break reproduces, capture the
    exact input sequence or seed and move it into the specialist skill's scripted check, so
    it becomes a regression test rather than a story.
 4. **Write each finding** with: id, build, skill, category, severity, repro (inputs or seed),

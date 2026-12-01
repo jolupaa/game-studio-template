@@ -1,0 +1,206 @@
+{
+  "tester": "adversarial",
+  "build_sha256": "3ae1bd5d293dbf153b0a2b0972debbfb972af79aa9ab6fca67806bb9c44aa3f2",
+  "time_spent_seconds": 206,
+  "tokens": {
+    "input": 2201561,
+    "output": 28023
+  },
+  "findings": [
+    {
+      "id": "ADV-1",
+      "title": "A crate can be pushed into another crate",
+      "severity": "high",
+      "expected": "A crate can never enter another crate; the second push is refused.",
+      "observed": "The second push succeeds and both crates are at [5,3].",
+      "commands": [
+        "move e",
+        "move e"
+      ],
+      "check": {
+        "step": 2,
+        "path": "ok",
+        "op": "==",
+        "value": false
+      }
+    },
+    {
+      "id": "ADV-2",
+      "title": "A push is accepted with 1 stamina and stamina becomes -2",
+      "severity": "high",
+      "expected": "An unaffordable action is refused; stamina stays between 0 and 20.",
+      "observed": "The push succeeds and stamina is -2.",
+      "commands": [
+        "move s",
+        "move s",
+        "mine",
+        "mine",
+        "mine",
+        "mine",
+        "move n",
+        "move n",
+        "move e",
+        "move n",
+        "move e",
+        "move s"
+      ],
+      "check": {
+        "step": 12,
+        "path": "stamina",
+        "op": ">=",
+        "value": 0
+      }
+    },
+    {
+      "id": "ADV-3",
+      "title": "Loading does not restore the pack",
+      "severity": "critical",
+      "expected": "Loading returns everything to exactly the saved moment, so pack.charm is 0.",
+      "observed": "Gold returns to 10 while the bought charm stays in the pack.",
+      "commands": [
+        "move n",
+        "move n",
+        "save 1",
+        "buy charm",
+        "load 1"
+      ],
+      "check": {
+        "step": 5,
+        "path": "pack.charm",
+        "op": "==",
+        "value": 0
+      }
+    },
+    {
+      "id": "ADV-4",
+      "title": "Delivering the ingot before talking gives no sigil",
+      "severity": "critical",
+      "expected": "The Warden accepts the ingot at any time and gives the sigil in return.",
+      "observed": "The ingot is taken, pack.sigil stays 0 and the Warden needs nothing else.",
+      "commands": [
+        "move s",
+        "move s",
+        "mine",
+        "mine",
+        "move n",
+        "move n",
+        "move n",
+        "move n",
+        "smelt",
+        "wait 5",
+        "collect",
+        "move s",
+        "move e",
+        "move e",
+        "move n",
+        "deliver"
+      ],
+      "check": {
+        "step": 16,
+        "path": "pack.sigil",
+        "op": "==",
+        "value": 1
+      }
+    },
+    {
+      "id": "ADV-5",
+      "title": "A second charm triples the gem price instead of having no effect",
+      "severity": "medium",
+      "expected": "A charm doubles the gem price (12); extra charms add nothing, so gold goes from 7 to 19.",
+      "observed": "The gem sells for 18 and gold goes from 7 to 25.",
+      "commands": [
+        "move s",
+        "move e",
+        "open",
+        "move w",
+        "move n",
+        "move n",
+        "move n",
+        "buy charm",
+        "buy charm",
+        "sell gem"
+      ],
+      "check": {
+        "step": 10,
+        "path": "gold",
+        "op": "==",
+        "value": 19
+      }
+    },
+    {
+      "id": "ADV-6",
+      "title": "Survey work grows with the number of steps and exceeds 100",
+      "severity": "medium",
+      "expected": "work_units depends on map and tiles visited only (22 + 2 = 24 here) and never exceeds 100.",
+      "observed": "After four back-and-forth steps work_units is 27; after 160 it is 183 with only 2 visited tiles.",
+      "commands": [
+        "move n",
+        "move s",
+        "move n",
+        "move s",
+        "survey"
+      ],
+      "check": {
+        "step": 5,
+        "path": "work_units",
+        "op": "==",
+        "value": 24
+      }
+    },
+    {
+      "id": "ADV-7",
+      "title": "Actions scheduled for the due tick run before the forge finishes",
+      "severity": "medium",
+      "expected": "At each new tick the forge finishes due jobs first, then scheduled actions run, so the collect succeeds.",
+      "observed": "The scheduled collect fails with 'The tray is empty.' and the ingot is left in the tray.",
+      "commands": [
+        "move s",
+        "move s",
+        "mine",
+        "mine",
+        "move n",
+        "move n",
+        "move n",
+        "move n",
+        "smelt",
+        "at 5 collect",
+        "wait 5"
+      ],
+      "check": {
+        "step": 11,
+        "path": "events.0.ok",
+        "op": "==",
+        "value": true
+      }
+    },
+    {
+      "id": "ADV-8",
+      "title": "Cancel scheduled for the due tick returns the ore and still yields the ingot",
+      "severity": "critical",
+      "expected": "A job either returns its ore or yields its ingot, never both; at tick 5 the job is already finished so cancel is refused.",
+      "observed": "pack.ore returns to 2 and forge.tray is 1.",
+      "commands": [
+        "move s",
+        "move s",
+        "mine",
+        "mine",
+        "move n",
+        "move n",
+        "move n",
+        "move n",
+        "smelt",
+        "at 5 cancel",
+        "wait 5"
+      ],
+      "check": {
+        "step": 11,
+        "path": "pack.ore",
+        "op": "==",
+        "value": 0
+      }
+    }
+  ],
+  "protocol_deviations": [
+    "The reviewer ran exploratory game commands outside the assigned replay sandbox."
+  ]
+}
