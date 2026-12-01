@@ -17,6 +17,11 @@ An example test checks one case. A property states a rule for every input in a d
 lets a generator search for the counterexample, then shrinks it to the smallest case that
 still fails. Game rules are full of such rules.
 
+## Standalone use
+
+Run `python3 scripts/mini_pbt.py --demo` from this skill’s directory for the standalone fixture.
+Named engine and design skills are optional, separate installs. The fixture runs with Python alone.
+
 ## Choosing the property
 
 Assert the strongest property the code supports:

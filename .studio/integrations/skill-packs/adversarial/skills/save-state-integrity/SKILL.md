@@ -16,6 +16,11 @@ A save system is correct when every state the player can reach survives save and
 unchanged, a write interrupted at any moment leaves a loadable save, and every older
 format still loads. Each is a mechanical check.
 
+## Standalone use
+
+Run `python3 scripts/save_roundtrip.py --demo` from this skill’s directory for the standalone fixture.
+Named engine and design skills are optional, separate installs. The fixture runs with Python alone.
+
 ## Procedure
 
 1. **Read the design** in `save-systems` (atomic write, versioning, migration) and list

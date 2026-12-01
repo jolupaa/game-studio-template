@@ -19,6 +19,7 @@ serializes every field. No real file is touched; budgets are fixed and determini
 
 from __future__ import annotations
 
+import argparse
 from dataclasses import asdict, dataclass, field
 import hashlib
 import json
@@ -178,4 +179,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
+    parser.add_argument("--demo", action="store_true", help="run the built-in reference fixture (default)")
+    parser.parse_args()
     raise SystemExit(main())

@@ -45,6 +45,8 @@ The updater preserves project-owned README files. Review any role descriptions y
 
 Preview and apply the update as described above. The update installs `.studio/agents/adversarial.md`, the 12 adversarial skills for both clients, and the default `playtest_budget` settings. It keeps skills that already exist in the project under the same ID. If the project already has a skill called `property-based-testing` or `mutation-testing`, that skill stays in place and the studio's copy is not installed.
 
+In 2.2.1 the default director, design, development, art and QA assignments include selected adversarial skills. A local `skills` list replaces the defaults for that role. Compare it with the IDs shown by `validate` before deciding which methods to add. The update refreshes the bundled sources under `.studio/integrations/skill-packs/adversarial/skills/` and keeps existing client skill folders. To adopt a refreshed copy, move the corresponding client skill folder to a backup outside the skills directory, then run `python .studio/scripts/studio.py setup --skip-downloads` in the game. Compare any customizations before restoring them.
+
 1. If `.studio/local/team.yaml` assigns roles to one provider only, add `adversarial` with the same provider, model, and effort. For example, `{"adversarial": {"provider": "claude", "model": "opus", "effort": "high"}}`.
 2. Run `python .studio/scripts/studio.py validate --online` and check that it reports six roles and lists the adversarial skills under `role_skills`.
 3. For the next release, create the Run with `run OBJECTIVE --release-candidate` and follow the [release gate](RELEASE_GATE.md). Runs created before 2.2 close with ordinary `finish`.

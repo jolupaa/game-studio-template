@@ -16,6 +16,12 @@ A softlock is a reachable state from which the goal is no longer reachable. A se
 break is a route to a milestone that skips a gate the designer meant to be required. Both
 are properties of the progression graph, so they can be searched instead of stumbled on.
 
+## Standalone use
+
+Run `python3 scripts/softlock_search.py --demo` from this skill’s directory for the standalone fixture.
+Optional Game Studio Suite companions mentioned below include `physics-and-collision-testing`, `save-state-integrity`.
+Named engine and design skills are optional, separate installs. The fixture runs with Python alone.
+
 ## Procedure
 
 1. **Extract the graph** from level data or the quest table, not from memory: locations,

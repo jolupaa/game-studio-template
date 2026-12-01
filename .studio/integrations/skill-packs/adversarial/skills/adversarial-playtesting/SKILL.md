@@ -17,6 +17,12 @@ An adversarial session plays the game the way the rules allow but the designer d
 intend, on purpose, with notes good enough that someone else can replay every break. It
 only uses the inputs a player has: controller, keyboard, touch and the game's own menus.
 
+## Standalone use
+
+Run `python3 scripts/triage_findings.py --demo` from this skill’s directory for the standalone fixture.
+The persona table names optional Game Studio Suite specialists. For a standalone session, script the replay in the project’s own test runner.
+Named engine and design skills are optional, separate installs. The fixture runs with Python alone.
+
 ## When it applies
 
 - A playable build or a headless rules layer exists and the team wants it broken before

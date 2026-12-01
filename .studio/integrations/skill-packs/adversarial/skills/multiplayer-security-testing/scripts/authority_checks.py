@@ -22,6 +22,7 @@ The buggy handler trusts the intent; the fixed one validates it. The world is a 
 
 from __future__ import annotations
 
+import argparse
 import copy
 
 MAX_SPEED = 2          # tiles per tick
@@ -128,4 +129,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
+    parser.add_argument("--demo", action="store_true", help="run the built-in reference fixture (default)")
+    parser.parse_args()
     raise SystemExit(main())

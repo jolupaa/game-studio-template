@@ -7,7 +7,7 @@ description: >
   loss, then checks that the game degrades gracefully without losing progress. Use when
   hardening a release, when crash reports show missing assets or save failures, when
   events fire twice, or to prove a fallback works. Not for attacking infrastructure, other
-  people's services or network traffic you do not own.
+  people's services or network testing.
 ---
 
 # Fault Injection
@@ -15,6 +15,11 @@ description: >
 Fault injection makes the failures that happen on players' machines happen on purpose, in
 a test, at a chosen moment. Every fault goes through a seam the game already has, so the
 test controls it completely and reruns it exactly.
+
+## Standalone use
+
+Run `python3 scripts/fault_matrix.py --demo` from this skill’s directory for the standalone fixture.
+Optional Game Studio Suite companions mentioned below include `save-state-integrity`.
 
 ## Procedure
 
@@ -44,8 +49,7 @@ test controls it completely and reruns it exactly.
   Addressables loads behind an interface; `InputSystem.RemoveDevice()` in an
   `InputTestFixture` simulates disconnects; `LogAssert.Expect` asserts the logged error.
 - **Unreal:** subsystems (`UGameInstanceSubsystem`) behind interfaces swapped in Automation
-  tests; for local PIE sessions only, the built-in network emulation settings (latency and
-  packet loss profiles) test the game's tolerance without touching real networks.
+  tests. Model delayed or duplicated gameplay events with an in-memory queue double.
 - **Saves:** combine with `save-state-integrity` for interrupted writes.
 
 ## Verification

@@ -8,7 +8,7 @@ and checked by hand:
 
 1. parse the rule source and list mutation sites (comparison flips, arithmetic swaps,
    constant +/- 1, min/max swaps);
-2. for each site, compile a mutant in a fresh namespace and run the test suite on it;
+2. for each site, interpret the mutated rule with fresh local variables and run the test suite on it;
 3. a mutant the suite does not fail on "survives": either the tests miss a behavior or
    the mutant is equivalent (no observable change), which must be argued, not assumed.
 
@@ -21,8 +21,10 @@ memory; the number of mutants is the number of sites (a few dozen).
 
 from __future__ import annotations
 
+import argparse
 import ast
 import copy
+import operator
 
 RULES = '''
 def damage(attack, armor, roll):
@@ -61,10 +63,45 @@ def sites(tree):
     return found
 
 
-def compile_rules(tree):
-    namespace = {}
-    exec(compile(ast.fix_missing_locations(tree), "<rules>", "exec"), namespace)  # source is the constant above
-    return namespace["damage"]
+# Only the integer operations used by this fixture and its single-site mutants.
+OPERATIONS = {
+    ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
+    ast.FloorDiv: operator.floordiv, ast.Lt: operator.lt, ast.LtE: operator.le,
+    ast.Gt: operator.gt, ast.GtE: operator.ge,
+}
+
+
+def expression(node, values):
+    if isinstance(node, ast.Name):
+        return values[node.id]
+    if isinstance(node, ast.Constant):
+        return node.value
+    if isinstance(node, ast.BinOp):
+        return OPERATIONS[type(node.op)](expression(node.left, values), expression(node.right, values))
+    if isinstance(node, ast.Compare):
+        return OPERATIONS[type(node.ops[0])](expression(node.left, values), expression(node.comparators[0], values))
+    if isinstance(node, ast.Call) and node.func.id in ("min", "max"):
+        bound = min if node.func.id == "min" else max
+        return bound(expression(arg, values) for arg in node.args)
+    raise ValueError(f"unsupported rule expression: {ast.dump(node)}")
+
+
+def interpret(statements, values):
+    for stmt in statements:
+        if isinstance(stmt, ast.Assign):
+            values[stmt.targets[0].id] = expression(stmt.value, values)
+        elif isinstance(stmt, ast.If):
+            interpret(stmt.body if expression(stmt.test, values) else stmt.orelse, values)
+        elif isinstance(stmt, ast.Return):
+            return expression(stmt.value, values)
+        else:
+            raise ValueError(f"unsupported rule statement: {ast.dump(stmt)}")
+
+
+def damage_rule(tree):
+    def damage(attack, armor, roll):
+        return interpret(tree.body[0].body, {"attack": attack, "armor": armor, "roll": roll})
+    return damage
 
 
 def weak_suite(damage):
@@ -96,7 +133,7 @@ EQUIVALENT = {
 
 def run(suite):
     tree = ast.parse(RULES)
-    suite(compile_rules(tree))  # the original must pass
+    suite(damage_rule(tree))  # the original must pass
     survivors, total = [], 0
     for index, description, mutate in sites(tree):
         mutant = copy.deepcopy(tree)
@@ -104,7 +141,7 @@ def run(suite):
         mutate(node)
         total += 1
         try:
-            suite(compile_rules(mutant))
+            suite(damage_rule(mutant))
         except (AssertionError, ArithmeticError, TypeError):
             continue  # killed
         survivors.append(description)
@@ -135,4 +172,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
+    parser.add_argument("--demo", action="store_true", help="run the built-in reference fixture (default)")
+    parser.parse_args()
     raise SystemExit(main())

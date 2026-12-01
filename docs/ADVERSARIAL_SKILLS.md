@@ -4,6 +4,12 @@ The `adversarial` role tries to break your own game before players do. Its pack 
 12 studio-authored skills. The studio installs them with the other bundled skills into
 `.claude/skills/` for Claude Code and `.agents/skills/` for Codex.
 
+## Who uses the skills
+
+The director uses `adversarial-playtesting` to choose a charter, budget and relevant test methods. Designers specify progression and economy rules. Developers turn confirmed findings into regression tests. Artists provide collision-sensitive asset cases. QA verifies the requirements in its own session. The adversarial specialist independently challenges the build and retests corrections. Run `python .studio/scripts/studio.py validate` to see the effective assignments, including local overrides.
+
+The standalone Game Studio Skills suite uses the same twelve IDs in its standard `skills/<id>/` layout and individual distribution ZIPs. Installing the template provides these skills for both supported clients. Existing project skills with matching names are preserved.
+
 ## Scope
 
 These skills only test the project's own game. They work through:

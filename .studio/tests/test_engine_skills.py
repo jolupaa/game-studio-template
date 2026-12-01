@@ -187,7 +187,7 @@ class EngineSkillTests(unittest.TestCase):
         for role, ids in engine_skills.ROLE_SKILLS.items():
             self.assertTrue(ids, role)
             self.assertEqual(len(ids), len(set(ids)), role)
-            primary = set(ids) - reused if role == "adversarial" else set(ids)
+            primary = set(ids) - (reused if role == "adversarial" else ADVERSARIAL)
             self.assertFalse(seen & primary, role)  # cada skill tiene un único rol principal
             seen |= primary
             for skill_id in ids:
@@ -202,6 +202,9 @@ class EngineSkillTests(unittest.TestCase):
         self.assertIn("create-3d-model", engine_skills.ROLE_SKILLS["artist"])
         self.assertIn("godot-gdscript-headless-testing", engine_skills.ROLE_SKILLS["qa"])
         self.assertIn("game-docs", engine_skills.ROLE_SKILLS["director"])
+        self.assertIn("adversarial-playtesting", engine_skills.ROLE_SKILLS["director"])
+        for role in ("designer", "developer", "artist", "qa"):
+            self.assertTrue(ADVERSARIAL.intersection(engine_skills.ROLE_SKILLS[role]), role)
         self.assertIn("level-design", engine_skills.ROLE_SKILLS["designer"])
         local = {i for ids in engine_skills.LOCAL_ROLE_SKILLS.values() for i in ids}
         self.assertFalse(local & set(self.skills))

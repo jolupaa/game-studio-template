@@ -18,6 +18,11 @@ rejects intents it should not accept. It works by reading code and config, and b
 tests that call the server-side handler as a function with synthetic records. Nothing is
 sent over a network.
 
+## Standalone use
+
+Run `python3 scripts/authority_checks.py --demo` from this skill’s directory for the standalone fixture.
+Named engine and design skills are optional, separate installs. The fixture runs with Python alone.
+
 ## Authority rules to check
 
 | Rule | The server must |
@@ -61,7 +66,7 @@ sent over a network.
   `DOREPLIFETIME_CONDITION(..., COND_OwnerOnly)`; GAS abilities with server-only net
   execution policies for rewards. See `unreal-cpp-gameplay`.
 - **Tests:** call the handler directly in the engine's unit test runner with a fake sender
-  ID; a headless two-instance test (see `godot-multiplayer`) only confirms wiring, not rules.
+  ID and a synthetic world record in memory.
 
 ## Verification
 

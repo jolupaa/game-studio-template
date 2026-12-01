@@ -14,6 +14,7 @@ Reads one local file; writes nothing.
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 import re
@@ -80,7 +81,12 @@ BROKEN = [{"id": "F9", "build": "", "skill": "fuzz-testing", "category": "glitch
 
 
 def main(argv) -> int:
-    if argv[1:] == ["--demo"]:
+    parser = argparse.ArgumentParser(description="Validate, merge and rank local playtest findings.")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("findings", nargs="?", type=Path, help="JSON file containing a list of findings")
+    mode.add_argument("--demo", action="store_true", help="check the built-in sample findings")
+    args = parser.parse_args(argv[1:])
+    if args.demo:
         ranked, invalid = triage(SAMPLES)
         _, rejected = triage(BROKEN)
         if ([f["id"] for f in ranked] != ["F2", "F1"] or ranked[1].get("duplicates") != ["F3"]
@@ -89,11 +95,8 @@ def main(argv) -> int:
             return 1
         print("OK: duplicates merged, blocker ranked first, incomplete finding rejected with 4 reasons")
         return 0
-    if len(argv) != 2:
-        print(__doc__)
-        return 2
     try:
-        findings = json.loads(Path(argv[1]).read_text(encoding="utf-8"))
+        findings = json.loads(args.findings.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         print(f"cannot read findings: {error}")
         return 2

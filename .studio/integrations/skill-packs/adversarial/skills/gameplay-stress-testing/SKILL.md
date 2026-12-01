@@ -16,6 +16,11 @@ Stress testing pushes legal play to its extremes; soak testing keeps it going lo
 for slow leaks to show. Both need invariants checked every tick, because the visible
 symptom (a missing projectile, a stutter) appears long after the cause.
 
+## Standalone use
+
+Run `python3 scripts/soak_pool.py --demo` from this skill’s directory for the standalone fixture.
+Named engine and design skills are optional, separate installs. The fixture runs with Python alone.
+
 ## Procedure
 
 1. **Pick the scenarios** from the design's worst cases: the most enemies on screen, every

@@ -16,6 +16,8 @@ compare it with that bound and with your engine's real CCD settings.
 
 from __future__ import annotations
 
+import argparse
+
 WALL_X = 10.0
 START_X = 0.0
 MAX_STEPS = 2_000
@@ -72,4 +74,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
+    parser.add_argument("--demo", action="store_true", help="run the built-in reference fixture (default)")
+    parser.parse_args()
     raise SystemExit(main())

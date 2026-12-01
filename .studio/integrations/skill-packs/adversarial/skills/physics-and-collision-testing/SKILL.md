@@ -16,6 +16,11 @@ Physics bugs hide in the parameter space: they appear only above some speed, bel
 wall thickness, at some frame rate, or at one corner. Map that space with a sweep instead
 of hoping a playtester hits it.
 
+## Standalone use
+
+Run `python3 scripts/tunnel_sweep.py --demo` from this skill’s directory for the standalone fixture.
+Named engine and design skills are optional, separate installs. The fixture runs with Python alone.
+
 ## Procedure
 
 1. **Name the invariants:** bodies never end inside or beyond solid geometry; a trigger

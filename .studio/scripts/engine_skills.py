@@ -35,14 +35,17 @@ REUSED_BY_ADVERSARIAL: tuple[str, ...] = (
 
 ROLE_SKILLS: dict[str, tuple[str, ...]] = {
     "director": (
+        "adversarial-playtesting",
         "game-docs", "prototype-fast", "game-jam", "steam-publish", "itch-publish",
     ),
     "designer": (
+        "progression-breaking", "game-economy-exploitation-testing",
         "level-design", "game-feel", "game-ui-ux", "dialogue-systems", "procedural-gen",
         "platformer", "roguelike", "rpg", "fps-shooter", "tower-defense", "card-game",
         "visual-novel", "survival-crafting", "puzzle",
     ),
     "developer": (
+        "property-based-testing", "save-state-integrity",
         "godot-gdscript", "godot-nodes-scenes", "godot-signals-groups", "godot-2d-movement",
         "godot-tilemap", "godot-physics", "godot-ui-control", "godot-3d-essentials",
         "godot-resources", "godot-audio", "godot-multiplayer", "godot-csharp",
@@ -54,15 +57,17 @@ ROLE_SKILLS: dict[str, tuple[str, ...]] = {
         "ai-behavior-trees-utility-ai",
     ),
     "artist": (
+        "physics-and-collision-testing",
         "create-3d-model", "create-game-assets", "shader-programming", "audio-design",
         "godot-shaders", "godot-animation", "unity-animation", "unreal-niagara",
     ),
     "qa": (
+        "adversarial-playtesting", "save-state-integrity",
         "godot-gdscript-headless-testing", "godot-export", "unity-build-pipeline",
         "unity-build-size", "unreal-packaging", "performance-optimization",
     ),
     "adversarial": (
-        # Pack propio ``adversarial``: solo este rol los usa.
+        # This role owns the independent testing pass and can use all twelve methods.
         "adversarial-playtesting", "gameplay-exploit-discovery", "physics-and-collision-testing",
         "progression-breaking", "save-state-integrity", "gameplay-stress-testing",
         "property-based-testing", "fuzz-testing", "mutation-testing", "fault-injection",

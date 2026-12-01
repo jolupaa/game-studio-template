@@ -17,6 +17,11 @@ Line coverage says code ran; mutation testing says the tests would notice if it 
 Each mutant is one small plausible bug. A mutant that survives the suite marks behavior no
 test pins down.
 
+## Standalone use
+
+Run `python3 scripts/mutate_rules.py --demo` from this skill’s directory for the standalone fixture.
+Named engine and design skills are optional, separate installs. The fixture runs with Python alone.
+
 ## Procedure
 
 1. **Scope it.** Pick rule-heavy code with existing tests: damage, stats, cooldowns,

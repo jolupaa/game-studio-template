@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.1
+
+The director now receives the adversarial planning skill in its launch prompt. Design, development, art and QA receive applicable methods for handoffs and regressions. The independent specialist retains ownership of adversarial review and retesting. Release instructions use the validated singular `trigger` field.
+
 ## 2.2.0 · 2026-11-29
 
 The studio adds a sixth role, the on-demand `adversarial` playtester (Codex, `gpt-6.2-astra`, `high`, one instance). It tests the game independently of QA. The director assigns it when a change touches a risk area, and a release candidate always needs it. The 12 new studio-authored adversarial testing skills bring the bundle to 77 skills. `release-check MANIFEST` passes a build only when QA and the adversarial playtester have each delivered separate, committed evidence about that exact revision and artifact. `run OBJECTIVE --release-candidate` marks a Run so that `finish RECORD --release MANIFEST` applies the same gate before closing it. `gameplay-replay GAME TRACE` replays player commands against a tracked Python game in a confined process, within the new `playtest_budget` settings (20 cases, 200 actions per case, 60 seconds, 512 MiB, 256 KiB of output). Projects with a custom team should check the new role with `validate --online`. [Adversarial testing](docs/ADVERSARIAL_SKILLS.md) · [Release gate](docs/RELEASE_GATE.md) · [Gameplay replay](docs/GAMEPLAY_REPLAY.md) · [Updating to 2.2](docs/UPDATING.md#upgrading-to-22)

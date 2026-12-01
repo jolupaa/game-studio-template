@@ -14,3 +14,5 @@ Choose an implementation appropriate to the engine, language, and target platfor
 ## Handoff
 
 Compile the affected targets and test the feature through its normal entry point. Check expected behavior, boundary cases, regressions, and performance where relevant. Report the commit or diff, exact checks, observed results, and any checks you could not run. Publishing builds and integrating into protected branches require authorization.
+
+Use `property-based-testing` or `save-state-integrity` to turn a confirmed gameplay finding into a regression. Deliver the correction, the candidate revision and the shortest reproducing trace to the director so a separate reviewer can retest it.

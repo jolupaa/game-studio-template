@@ -6,7 +6,7 @@ description: >
   the game's own schema, checking invariants every tick and minimizing any failure to a
   short deterministic replay with delta debugging. Use when you want broad coverage of
   input combinations, a button-masher or monkey test, a crash that only some playtesters
-  hit, or validation of procedurally generated or modded content against game rules. Not
+  hit, or validation of procedurally generated or modded content against game rules. Not for
   binary, file-format or network fuzzing, and not for exhaustive short searches
   (gameplay-exploit-discovery).
 ---
@@ -16,6 +16,12 @@ description: >
 Here fuzzing means: random but *valid* player inputs and schema-valid content, run against
 the game's real rules for a fixed budget, with invariants as the oracle. Every failure
 becomes a seed plus a minimized input file that replays deterministically.
+
+## Standalone use
+
+Run `python3 scripts/input_fuzz.py --demo` from this skill’s directory for the standalone fixture.
+Optional Game Studio Suite companions mentioned below include `adversarial-playtesting`, `gameplay-exploit-discovery`, `property-based-testing`.
+Named engine and design skills are optional, separate installs. The fixture runs with Python alone.
 
 ## Procedure
 

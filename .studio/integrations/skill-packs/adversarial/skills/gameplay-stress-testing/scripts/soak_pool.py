@@ -17,6 +17,7 @@ checks, every tick:
 
 from __future__ import annotations
 
+import argparse
 import random
 
 CAPACITY = 256
@@ -91,4 +92,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
+    parser.add_argument("--demo", action="store_true", help="run the built-in reference fixture (default)")
+    parser.parse_args()
     raise SystemExit(main())

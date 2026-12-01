@@ -19,3 +19,5 @@ Replay each observed failure from a fresh save. Count attempts and failures, nar
 Use the [findings template](../templates/adversarial-findings.md). Give each confirmed finding a stable ID, scope, severity, priority, reproduction frequency and player impact. Keep unverified hypotheses and uncovered risks visible. A run that finds zero confirmed defects still needs evidence of what ran. For release, follow the [review receipt format](../../docs/RELEASE_GATE.md).
 
 Send confirmed findings to the director for assignment to the developer. On the correction, verify the new hash, replay the original sequence independently, exercise one nearby case, and record the outcome against the same finding ID. The director owns acceptance and scope decisions. Stop at the assigned budget and report any remaining questions.
+
+Start with the assigned `adversarial-playtesting` skill and select the specialty that matches the brief. For a stateful save use `save-state-integrity`; for an unexpected action sequence use `gameplay-exploit-discovery`. Record the skill, invariant and replay used.

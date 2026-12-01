@@ -9,3 +9,5 @@ Before production, agree on references, palette, shape language, proportions, li
 Use Blender, generative tools, editors, engines, or MCP integrations only when the tool is available and authorized for the task. Check what it can actually produce. Track each deliverable as a concept, specification, produced asset, or engine-integrated asset. Supply the actual file and appropriate verification, such as a preview, import result, render, or in-engine capture.
 
 Record the source and license of third-party content. Obtain approval before acquiring paid assets or using a paid service. Report the files, evidence of integration, and outstanding visual or technical risks to the director.
+
+When collision meshes, pivots or animation timing affect traversal, use `physics-and-collision-testing` to record the expected contact or clearance. Provide the director with the scene, asset revision and a playable case for independent verification.
